@@ -238,10 +238,10 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
   }
   var localData=null;
   try{var lc=JSON.parse(localStorage.getItem(KEY))||[],lk=cleanCat(JSON.parse(localStorage.getItem(CKEY)));if(lc.length||lk.length){lc.forEach(function(c){c.projects=cleanProjects(c)});localData={clients:lc,cat:lk}}}catch(e){}
-  var sb=null,ME=null,ready=false,lastC={},lastK={},lastP={},PC={},MSG={},pending=0;
+  var sb=null,ME=null,EMAIL="",ready=false,lastC={},lastK={},lastP={},PC={},MSG={},pending=0;
   var chain=Promise.resolve();
   function chk(r){if(r&&r.error)throw r.error;return r}
-  function queue(fn){pending++;chain=chain.then(fn).catch(function(e){console.warn("db",e);dbErr("Enregistrement impossible : "+((e&&e.message)||e))}).then(function(){pending--});return chain}
+  function queue(fn){pending++;chain=chain.then(fn).catch(function(e){console.warn("db",e);dbErr(/row-level security/.test((e&&e.message)||"")?"Enregistrement refusé : le compte connecté ("+EMAIL+") n’est pas dans l’équipe. Déconnectez-vous puis reconnectez-vous avec le compte équipe.":"Enregistrement impossible : "+((e&&e.message)||e))}).then(function(){pending--});return chain}
   function dbErr(m){var b=$("sync");if(b){b.textContent=m;b.className="sync bad"}}
   function syncState(t){var b=$("sync");if(b){b.textContent=t;b.className="sync"}}
   function portalOf(cl){
@@ -1007,10 +1007,10 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
   render();
   function showLogin(msg){$("lerr").textContent=msg||"";$("login").hidden=false;setTimeout(function(){$("lm").focus()},0)}
   function enter(){
-    sb.from("team_members").select("user_id").then(function(r){
-      if(r.error||!r.data||!r.data.length){sb.auth.signOut().then(function(){ME=null;showLogin("Ce compte n’a pas accès à l’espace équipe.")});return}
+    sb.rpc("is_team").then(function(r){
+      if(r.error||r.data!==true){sb.auth.signOut().then(function(){ME=null;showLogin("Ce compte n’a pas accès à l’espace équipe.")});return}
       sb.auth.getSession().then(function(s){
-        ME=s.data.session.user.id;$("login").hidden=true;
+        ME=s.data.session.user.id;EMAIL=s.data.session.user.email||"";$("login").hidden=true;
         var t=timeout("Chargement trop long");
         Promise.all([sb.from("crm_clients").select("id,data"),sb.from("crm_catalogue").select("id,data")]).then(function(res){
           clearTimeout(t);
@@ -1020,7 +1020,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
           var kl=[],km={};(res[1].data||[]).forEach(function(r){var x=cleanCat([r.data])[0];if(x){x.id=String(r.data.id||r.id);kl.push(x);km[x.id]=JSON.stringify(x)}});
           catalogue=kl;lastK=km;
           items.forEach(function(c){if(c.pid)lastP[c.pid]=JSON.stringify(portalOf(c))});
-          ready=true;syncState("Base partagée · synchronisée");render();
+          ready=true;syncState("Connecté : "+EMAIL+" · synchronisé");render();
           refreshPortal();
           setInterval(function(){refreshPortal();pollData()},15000);
         });
