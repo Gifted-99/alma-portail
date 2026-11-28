@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre espace · Alma Creative Club</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><b>Alma Creative Club</b><button id="out" class="ghost" hidden style="color:#f4ebdc;border-color:#c98d96">Se déconnecter</button></header>
+<div class="wrap" id="app"><p class="meta">Chargement…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},app=$("app");
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function mad(n){return Math.round(Number(n)||0).toLocaleString("fr-FR")+" MAD"}
+  function ts(s){try{return new Date(s).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}}
+  function slug(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/[^a-z0-9_-]+/g,"-")}
+  function mail(u){return slug(u)+"@alma-client.app"}
+  function clear(){app.innerHTML=""}
+  function card(title){var p=el("section","panel");if(title)p.appendChild(el("h2",null,title));app.appendChild(p);return p}
+  function field(p,label,type,ph){var l=el("label",null,label),i=el("input");i.type=type||"text";if(ph)i.placeholder=ph;p.appendChild(l);p.appendChild(i);return i}
+
+  if(!window.supabase||!window.ALMA||/COLLEZ/.test(ALMA.url)){app.innerHTML="";card("Configuration manquante").appendChild(el("p",null,"Le portail n’est pas encore configuré (config.js)."));return}
+  var sb=supabase.createClient(ALMA.url,ALMA.key);
+  var invite=new URLSearchParams(location.search).get("invite");
+  var timer=null;
+
+  function viewLogin(msg){
+    clear();$("out").hidden=true;
+    var p=card("Connexion à votre espace");
+    var u=field(p,"Identifiant","text","ex. atelier-zahra_alma"),pw=field(p,"Mot de passe","password");
+    var m=el("p","err",msg||"");var b=el("button",null,"Se connecter");b.style.marginTop="14px";
+    p.appendChild(m);p.appendChild(b);
+    p.appendChild(el("p","meta","Première visite ? Utilisez le lien d’invitation que l’équipe Alma vous a envoyé."));
+    function go(){
+      m.textContent="";b.disabled=true;
+      sb.auth.signInWithPassword({email:mail(u.value),password:pw.value}).then(function(r){
+        b.disabled=false;
+        if(r.error){m.textContent="Identifiant ou mot de passe incorrect.";return}
+        viewPortal();
+      });
+    }
+    b.addEventListener("click",go);pw.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
+  }
+
+  function viewInvite(code){
+    clear();$("out").hidden=true;
+    sb.rpc("invite_info",{code:code}).then(function(r){
+      var info=r.data&&r.data[0];
+      if(r.error||!info){var p=card("Lien non valide");p.appendChild(el("p",null,"Ce lien n’est plus valide ou a déjà été utilisé. Si vous avez déjà choisi un mot de passe, connectez-vous."));var b=el("button",null,"Aller à la connexion");b.addEventListener("click",function(){history.replaceState(null,"",location.pathname);invite=null;viewLogin()});p.appendChild(b);return}
+      var p=card("Bienvenue "+info.name);
+      p.appendChild(el("p",null,"Votre identifiant :"));
+      var id=el("p");id.style.cssText="font-weight:700;font-size:1.15rem";id.textContent=info.username;p.appendChild(id);
+      p.appendChild(el("p","meta","Notez-le bien. Choisissez maintenant votre mot de passe (8 caractères minimum)."));
+      var a=field(p,"Mot de passe","password"),c=field(p,"Confirmer le mot de passe","password");
+      var m=el("p","err");var b=el("button",null,"Créer mon espace");b.style.marginTop="14px";p.appendChild(m);p.appendChild(b);
+      b.addEventListener("click",function(){
+        m.textContent="";
+        if(a.value.length<8){m.textContent="Mot de passe trop court (8 caractères minimum).";return}
+        if(a.value!==c.value){m.textContent="Les deux mots de passe ne sont pas identiques.";return}
+        b.disabled=true;
+        sb.auth.signUp({email:mail(info.username),password:a.value}).then(function(s){
+          if(s.error){b.disabled=false;m.textContent=/registered|exists/i.test(s.error.message)?"Un compte existe déjà : retournez à la connexion.":"Création impossible : "+s.error.message;return}
+          if(!s.data.session){b.disabled=false;m.textContent="Création impossible : la confirmation par e-mail est activée sur Supabase. Prévenez l’équipe Alma.";return}
+          sb.rpc("claim_invite",{code:code}).then(function(k){
+            if(k.error||!k.data){b.disabled=false;m.textContent="Ce lien a déjà été utilisé.";return}
+            history.replaceState(null,"",location.pathname);invite=null;viewPortal();
+          });
+        });
+      });
+    });
+  }
+
+  function viewPortal(){
+    sb.auth.getSession().then(function(s){
+      if(!s.data.session){viewLogin();return}
+      sb.from("portal_clients").select("id,name").limit(1).then(function(r){
+        var cl=r.data&&r.data[0];
+        clear();$("out").hidden=false;
+        if(!cl){var p=card("Compte non relié");p.appendChild(el("p",null,"Votre compte n’est pas encore relié à un dossier. Contactez l’équipe Alma."));return}
+        build(cl);
+      });
+    });
+  }
+
+  function build(cl){
+    app.appendChild(el("p","meta","Alma Creative Club · suivi de vos projets"));
+    app.appendChild(el("h1",null,cl.name));
+    var box=el("div");app.appendChild(box);
+    var mp=card("Vos notes et messages");
+    var list=el("div","msgs");mp.appendChild(list);
+    var ta=el("textarea");ta.placeholder="Écrire un message à l’équipe…";mp.appendChild(ta);
+    var send=el("button",null,"Envoyer");send.style.marginTop="10px";mp.appendChild(send);
+    var em=el("p","err");mp.appendChild(em);
+    function loadProjects(){
+      sb.from("portal_projects").select("*").order("created_at").then(function(r){
+        box.innerHTML="";var d=r.data||[];
+        if(!d.length)box.appendChild(el("p","meta","Aucun projet partagé pour le moment."));
+        d.forEach(function(x){
+          var p=el("section","panel"),h=el("div","row");h.appendChild(el("strong",null,x.name));h.appendChild(el("span","tag",x.status));p.appendChild(h);
+          var bar=el("div","bar"),fi=el("i");fi.style.width=Math.min(100,x.progress)+"%";bar.appendChild(fi);p.appendChild(bar);
+          p.appendChild(el("p","meta","Avancement : "+x.progress+" %"));
+          if(Number(x.total)>0){var rest=Math.max(0,x.total-x.paid);p.appendChild(el("p",null,"Total "+mad(x.total)+" · Payé "+mad(x.paid)+(rest>0?" · Reste "+mad(rest):" · Payé en totalité")))}
+          box.appendChild(p);
+        });
+      });
+    }
+    function loadMsgs(){
+      sb.from("portal_messages").select("*").order("created_at").then(function(r){
+        list.innerHTML="";var d=r.data||[];
+        if(!d.length)list.appendChild(el("p","meta","Aucun message pour l’instant."));
+        d.forEach(function(m){var e=el("div","msg"+(m.from_team?" team":""));e.appendChild(el("small",null,(m.from_team?"Alma":"Vous")+" · "+ts(m.created_at)));e.appendChild(document.createTextNode(m.body));list.appendChild(e)});
+        list.scrollTop=list.scrollHeight;
+      });
+    }
+    send.addEventListener("click",function(){
+      var t=ta.value.trim();if(!t)return;em.textContent="";send.disabled=true;
+      sb.from("portal_messages").insert({client_id:cl.id,from_team:false,body:t.slice(0,2000)}).then(function(r){
+        send.disabled=false;if(r.error){em.textContent="Message non envoyé. Réessayez.";return}
+        ta.value="";loadMsgs();
+      });
+    });
+    loadProjects();loadMsgs();
+    clearInterval(timer);timer=setInterval(function(){loadProjects();loadMsgs()},20000);
+  }
+
+  $("out").addEventListener("click",function(){clearInterval(timer);sb.auth.signOut().then(function(){viewLogin()})});
+  if(invite)viewInvite(invite);else viewPortal();
+})();
+</script>
+</body>
+</html>
