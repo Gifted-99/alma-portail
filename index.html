@@ -9,6 +9,7 @@
 <body>
 <header class="top"><b>Alma Creative Club</b><button id="out" class="ghost" hidden style="color:#f4ebdc;border-color:#c98d96">Se déconnecter</button></header>
 <div class="wrap" id="app"><p class="meta">Chargement…</p></div>
+<footer style="max-width:760px;margin:0 auto;padding:0 16px 30px;font-size:.85rem"><a href="confidentialite.html" style="color:#7b6459">Confidentialité et protection des données</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
@@ -56,9 +57,14 @@
       var id=el("p");id.style.cssText="font-weight:700;font-size:1.15rem";id.textContent=info.username;p.appendChild(id);
       p.appendChild(el("p","meta","Notez-le bien. Choisissez maintenant votre mot de passe (8 caractères minimum)."));
       var a=field(p,"Mot de passe","password"),c=field(p,"Confirmer le mot de passe","password");
+      var cw=el("label");cw.style.cssText="display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#3b1c22;font-size:.9rem";
+      var ck=el("input");ck.type="checkbox";ck.style.cssText="width:auto;min-height:0;margin-top:4px";cw.appendChild(ck);
+      var ct=el("span");ct.appendChild(document.createTextNode("J’accepte que mes données (nom, projets, montants, messages) soient traitées par ALMA ORIGINALS pour le suivi de mes projets, et hébergées sur des serveurs situés hors du Maroc. "));
+      var cl2=el("a",null,"En savoir plus");cl2.href="confidentialite.html";cl2.target="_blank";ct.appendChild(cl2);cw.appendChild(ct);p.appendChild(cw);
       var m=el("p","err");var b=el("button",null,"Créer mon espace");b.style.marginTop="14px";p.appendChild(m);p.appendChild(b);
       b.addEventListener("click",function(){
         m.textContent="";
+        if(!ck.checked){m.textContent="Vous devez accepter le traitement de vos données pour créer votre espace.";return}
         if(a.value.length<8){m.textContent="Mot de passe trop court (8 caractères minimum).";return}
         if(a.value!==c.value){m.textContent="Les deux mots de passe ne sont pas identiques.";return}
         b.disabled=true;
