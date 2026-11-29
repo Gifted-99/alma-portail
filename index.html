@@ -61,12 +61,25 @@
       var ck=el("input");ck.type="checkbox";ck.style.cssText="width:auto;min-height:0;margin-top:4px";cw.appendChild(ck);
       var ct=el("span");ct.appendChild(document.createTextNode("J’accepte que mes données (nom, projets, montants, messages) soient traitées par ALMA ORIGINALS pour le suivi de mes projets, et hébergées sur des serveurs situés hors du Maroc. "));
       var cl2=el("a",null,"En savoir plus");cl2.href="confidentialite.html";cl2.target="_blank";ct.appendChild(cl2);cw.appendChild(ct);p.appendChild(cw);
+      var rules=el("ul");rules.style.cssText="list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:4px;font-size:.9rem";
+      var RL=[["Au moins 8 caractères",function(){return a.value.length>=8}],["Au moins une lettre",function(){return /[A-Za-z\u00C0-\u024F]/.test(a.value)}],["Au moins un chiffre",function(){return /\d/.test(a.value)}],["Les deux mots de passe sont identiques",function(){return a.value.length>0&&a.value===c.value}]];
+      var RE=RL.map(function(r){var li=el("li");li.style.cssText="color:#7b6459;transition:color .15s";rules.appendChild(li);return li});
+      p.insertBefore(rules,cw);
       var m=el("p","err");var b=el("button",null,"Créer mon espace");b.style.marginTop="14px";p.appendChild(m);p.appendChild(b);
+      function pwOk(){return RL.every(function(r){return r[1]()})}
+      function refresh(){
+        RL.forEach(function(r,i){var ok=r[1]();RE[i].textContent=(ok?"✓ ":"○ ")+r[0];RE[i].style.color=ok?"#1f7a46":"#7b6459";RE[i].style.fontWeight=ok?"600":"400"});
+        var good=pwOk();
+        a.style.borderColor=a.value?(RL[0][1]()&&RL[1][1]()&&RL[2][1]()?"#1f7a46":"#b5532f"):"";
+        c.style.borderColor=c.value?(RL[3][1]()?"#1f7a46":"#b5532f"):"";
+        var all=good&&ck.checked;
+        b.style.background=all?"#1f7a46":"";b.style.opacity=all?"1":".6";
+      }
+      [a,c].forEach(function(i){i.addEventListener("input",refresh)});ck.addEventListener("change",refresh);refresh();
       b.addEventListener("click",function(){
         m.textContent="";
         if(!ck.checked){m.textContent="Vous devez accepter le traitement de vos données pour créer votre espace.";return}
-        if(a.value.length<8){m.textContent="Mot de passe trop court (8 caractères minimum).";return}
-        if(a.value!==c.value){m.textContent="Les deux mots de passe ne sont pas identiques.";return}
+        if(!pwOk()){m.textContent="Le mot de passe ne respecte pas toutes les conditions ci-dessus.";return}
         b.disabled=true;
         sb.auth.signUp({email:mail(info.username),password:a.value}).then(function(s){
           if(s.error){b.disabled=false;m.textContent=/registered|exists/i.test(s.error.message)?"Un compte existe déjà : retournez à la connexion.":"Création impossible : "+s.error.message;return}
