@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Votre espace · Alma Creative Club</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="v2">
 <header class="hero"><div class="in"><img src="logo.png" alt="Alma Creative Club"><div class="n"><small id="hi" hidden>Bonjour,</small><h1 id="hn">Alma Creative Club</h1></div><button id="out" class="lnk" type="button" hidden>Se déconnecter</button></div></header>
@@ -107,11 +107,11 @@
     });
   }
 
-  function ring(pct){
+  function ring(pct,done){
     var NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("width","84");svg.setAttribute("height","84");svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("role","img");svg.setAttribute("aria-label","Avancement "+pct+" %");
     function c(stroke,off){var e=document.createElementNS(NS,"circle");e.setAttribute("cx","32");e.setAttribute("cy","32");e.setAttribute("r","26");e.setAttribute("fill","none");e.setAttribute("stroke",stroke);e.setAttribute("stroke-width","8");if(off!=null){e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-dasharray","163.4");e.setAttribute("stroke-dashoffset",String(163.4*(1-off/100)));e.setAttribute("transform","rotate(-90 32 32)")}return e}
-    svg.appendChild(c("#eadfcc"));svg.appendChild(c(pct>=100?"#2f6b4f":"#b5532f",pct));
-    var t=document.createElementNS(NS,"text");t.setAttribute("x","32");t.setAttribute("y","37");t.setAttribute("text-anchor","middle");t.setAttribute("font-size",pct>=100?"13":"15");t.setAttribute("font-weight","700");t.setAttribute("fill","#3b1c22");t.textContent=pct+"%";svg.appendChild(t);return svg;
+    svg.appendChild(c("#eadfcc"));svg.appendChild(c(done?"#2f6b4f":"#b5532f",done?100:pct));
+    var t=document.createElementNS(NS,"text");t.setAttribute("x","32");t.setAttribute("y","37");t.setAttribute("text-anchor","middle");t.setAttribute("font-size",done?"26":"15");t.setAttribute("font-weight","700");t.setAttribute("fill",done?"#2f6b4f":"#3b1c22");if(done)t.setAttribute("y","41");t.textContent=done?"\u2713":pct+"%";svg.appendChild(t);return svg;
   }
   function stClass(s){s=String(s||"").toLowerCase();return /termin|livr/.test(s)?"ok":(/annul|pause|attente/.test(s)?"warn":"")}
   function digits(v){return String(v||"").replace(/\D/g,"")}
@@ -138,20 +138,23 @@
         if(r.error)return;
         box.innerHTML="";var d=r.data||[];
         if(!d.length){var e=el("section","pcard");e.appendChild(el("p","meta","Aucun projet partagé pour le moment. Votre équipe Alma vous les montrera ici dès qu’ils seront lancés."));box.appendChild(e);return}
-        var tp=0,tr=0;d.forEach(function(x){tp+=Number(x.paid)||0;tr+=Math.max(0,(Number(x.total)||0)-(Number(x.paid)||0))});
+        var fin=d.filter(function(x){return Number(x.progress)>=100||/termin|livr/i.test(x.status||"")}).length;
         if(d.length>1){
           var sm=el("div","sum");
-          [["",String(d.length),"projets"],["p",Math.round(tp).toLocaleString("fr-FR"),"payés (MAD)"],["r",Math.round(tr).toLocaleString("fr-FR"),"restent (MAD)"]].forEach(function(c){var x=el("div",c[0]);x.appendChild(el("b",null,c[1]));x.appendChild(el("span",null,c[2]));sm.appendChild(x)});
+          [["",String(d.length),d.length>1?"projets":"projet"],["",String(d.length-fin),"en cours"],["p",String(fin),fin>1?"terminés":"terminé"]].forEach(function(c){var x=el("div",c[0]);x.appendChild(el("b",null,c[1]));x.appendChild(el("span",null,c[2]));sm.appendChild(x)});
           box.appendChild(sm);
         }
         d.forEach(function(x){
           var pg=Math.max(0,Math.min(100,Math.round(Number(x.progress)||0))),tot=Number(x.total)||0,pd=Number(x.paid)||0,rest=Math.max(0,tot-pd);
-          var c=el("section","pcard"),t=el("div","top2");t.appendChild(el("strong",null,x.name));t.appendChild(el("span","st "+stClass(x.status),x.status));c.appendChild(t);
-          var big=el("div","pbig");big.appendChild(ring(pg));var tx=el("div");tx.appendChild(el("b",null,"Avancement"));
-          tx.appendChild(el("span",null,x.next_step?"Prochaine étape : "+x.next_step:(pg>=100?"Projet terminé":"Votre équipe travaille sur ce projet")));big.appendChild(tx);c.appendChild(big);
-          if(tot>0){
-            var sp=el("div","split"),fi=el("i");fi.style.width=Math.min(100,Math.round(pd/tot*100))+"%";sp.appendChild(fi);c.appendChild(sp);
-            var lg=el("div","leg");[["Payé ",mad(pd)],["Reste ",rest>0?mad(rest):"0 MAD"],["Total ",mad(tot)]].forEach(function(z){var s2=el("span",null,z[0]);s2.appendChild(el("b",null,z[1]));lg.appendChild(s2)});c.appendChild(lg);
+          var done=pg>=100||/termin|livr/i.test(x.status||"");
+          var c=el("section","pcard"),t=el("div","top2");t.appendChild(el("strong",null,x.name));t.appendChild(el("span","st "+(done?"ok":stClass(x.status)),done?"\u2713 Terminé":x.status));c.appendChild(t);
+          var big=el("div","pbig");big.appendChild(ring(pg,done));var tx=el("div");tx.appendChild(el("b",null,done?"Projet terminé":"Avancement"));
+          tx.appendChild(el("span",null,done?"Merci pour votre confiance !":(x.next_step?"Prochaine étape : "+x.next_step:"Votre équipe travaille sur ce projet")));big.appendChild(tx);c.appendChild(big);
+          if(tot>0||pd>0){
+            var dt=el("details","pay"),sm2=el("summary",null,"Détail du paiement");dt.appendChild(sm2);
+            var g=el("div","paygrid");
+            [["Total du projet",mad(tot)],["Déjà réglé",mad(pd)],["À venir",rest>0?mad(rest):"—"]].forEach(function(z){var r=el("div");r.appendChild(el("span",null,z[0]));r.appendChild(el("b",null,z[1]));g.appendChild(r)});
+            dt.appendChild(g);c.appendChild(dt);
           }
           box.appendChild(c);
         });
@@ -166,7 +169,7 @@
         var fresh=lastN>=0&&d.length>lastN&&d[d.length-1].from_team;lastN=d.length;
         list.innerHTML="";
         var wm=el("div","b t");wm.appendChild(el("small",null,"Alma · Bienvenue"));
-        wm.appendChild(document.createTextNode(ALMA.welcome||("Bienvenue sur votre espace, "+cl.name+" ! Vous suivez ici l’avancement de vos projets et vos paiements, et vous pouvez nous écrire à tout moment. Nous vous répondons rapidement.")));
+        wm.appendChild(document.createTextNode(ALMA.welcome||("Bienvenue sur votre espace, "+cl.name+" ! Vous suivez ici l’avancement de vos projets et vous pouvez nous écrire à tout moment. Nous vous répondons rapidement.")));
         list.appendChild(wm);
         d.forEach(function(m){var e=el("div","b "+(m.from_team?"t":"m"));e.appendChild(el("small",null,(m.from_team?"Alma":"Vous")+" · "+ts(m.created_at)));e.appendChild(document.createTextNode(m.body));list.appendChild(e)});
         list.scrollTop=list.scrollHeight;

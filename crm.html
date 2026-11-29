@@ -657,7 +657,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     var bar=el("div","bar"),fi=el("i");fi.style.width=Math.min(100,pr.progress)+"%";bar.appendChild(fi);b.appendChild(bar);
     var row=el("div","three");
     var pg=el("input");pg.inputMode="numeric";pg.value=pr.progress||"";
-    pg.addEventListener("change",function(){pr.progress=Math.min(100,num(pg.value));save();render()});
+    pg.addEventListener("change",function(){pr.progress=Math.min(100,num(pg.value));if(pr.progress>=100&&pr.status!=="Annulé")pr.status="Terminé";else if(pr.progress<100&&pr.status==="Terminé")pr.status="En cours";save();render()});
     var tt=el("input");tt.inputMode="decimal";tt.value=pr.total||"";bind(tt,pr,"total",true);
     var pp=el("input");pp.inputMode="decimal";pp.value=pr.paid||"";bind(pp,pr,"paid",true);
     row.appendChild(field("Avancement (%)",pg));row.appendChild(field("Total (MAD)",tt));row.appendChild(field("Payé (MAD)",pp));

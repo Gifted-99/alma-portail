@@ -76,3 +76,11 @@ foot.v2f,.v2f{max-width:640px;margin:0 auto;padding:0 16px 30px;font-size:.85rem
 .v2f a{color:var(--muted)}
 @media(min-width:700px){.hero h1{font-size:1.6rem}}
 [hidden]{display:none!important}
+
+.pay{margin-top:12px;border-top:1px solid #eadfcc;padding-top:10px}
+.pay summary{cursor:pointer;color:var(--muted);font-size:.85rem;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px;min-height:36px}
+.pay summary::-webkit-details-marker{display:none}
+.pay summary::after{content:"\25BE";margin-left:auto;transition:transform .2s}
+.pay[open] summary::after{transform:rotate(180deg)}
+.paygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;background:#f6ece0;border-radius:12px;padding:10px}
+.paygrid span{display:block;font-size:.7rem;color:var(--muted)}.paygrid b{font-size:.9rem;font-weight:600;color:var(--ink)}
