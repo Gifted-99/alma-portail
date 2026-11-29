@@ -243,7 +243,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
   }
   var localData=null;
   try{var lc=JSON.parse(localStorage.getItem(KEY))||[],lk=cleanCat(JSON.parse(localStorage.getItem(CKEY)));if(lc.length||lk.length){lc.forEach(function(c){c.projects=cleanProjects(c)});localData={clients:lc,cat:lk}}}catch(e){}
-  var sb=null,ME=null,EMAIL="",ready=false,lastC={},lastK={},lastP={},PC={},MSG={},pending=0;
+  var sb=null,ME=null,EMAIL="",WHO="",ready=false,lastC={},lastK={},lastP={},PC={},MSG={},pending=0;
   var chain=Promise.resolve();
   function chk(r){if(r&&r.error)throw r.error;return r}
   function queue(fn){pending++;chain=chain.then(fn).catch(function(e){console.warn("db",e);dbErr(/row-level security/.test((e&&e.message)||"")?"Enregistrement refusé : le compte connecté ("+EMAIL+") n’est pas dans l’équipe. Déconnectez-vous puis reconnectez-vous avec le compte équipe.":"Enregistrement impossible : "+((e&&e.message)||e))}).then(function(){pending--});return chain}
@@ -1098,15 +1098,16 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
       sb.auth.getSession().then(function(s){
         ME=s.data.session.user.id;EMAIL=s.data.session.user.email||"";$("login").hidden=true;document.body.classList.remove("locked");
         var t=timeout("Chargement trop long");
-        Promise.all([sb.from("crm_clients").select("id,data"),sb.from("crm_catalogue").select("id,data")]).then(function(res){
+        Promise.all([sb.from("crm_clients").select("id,data"),sb.from("crm_catalogue").select("id,data"),sb.from("team_members").select("name").eq("user_id",ME).limit(1)]).then(function(res){
           clearTimeout(t);
+          try{var nr=res[2]&&res[2].data&&res[2].data[0];WHO=(nr&&nr.name)?String(nr.name).trim():""}catch(e){WHO=""}
           if(res[0].error){dbErr("Lecture impossible : "+res[0].error.message);return}
           var nl=[],nm={};res[0].data.forEach(function(r){var c=r.data;if(!c||typeof c.name!=="string")return;c.id=String(c.id||r.id);c.projects=cleanProjects(c);c.pid=c.pid||"";nl.push(c);nm[c.id]=JSON.stringify(c)});
           items=nl;lastC=nm;
           var kl=[],km={};(res[1].data||[]).forEach(function(r){var x=cleanCat([r.data])[0];if(x){x.id=String(r.data.id||r.id);kl.push(x);km[x.id]=JSON.stringify(x)}});
           catalogue=kl;lastK=km;
           items.forEach(function(c){if(c.pid)lastP[c.pid]=JSON.stringify(portalOf(c))});
-          ready=true;syncState("Connecté : "+EMAIL+" · synchronisé");render();
+          ready=true;syncState("Connecté : "+(WHO||EMAIL)+" · synchronisé");render();
           refreshPortal();
           setInterval(function(){refreshPortal();pollData()},15000);
         });
