@@ -7,10 +7,10 @@
 <title>Votre espace · Alma Creative Club</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header class="top"><b>Alma Creative Club</b><button id="out" class="ghost" hidden style="color:#f4ebdc;border-color:#c98d96">Se déconnecter</button></header>
-<div class="wrap" id="app"><p class="meta">Chargement…</p></div>
-<footer style="max-width:760px;margin:0 auto;padding:0 16px 30px;font-size:.85rem"><a href="confidentialite.html" style="color:#7b6459">Confidentialité et protection des données</a></footer>
+<body class="v2">
+<header class="hero"><div class="in"><img src="logo.png" alt="Alma Creative Club"><div class="n"><small id="hi" hidden>Bonjour,</small><h1 id="hn">Alma Creative Club</h1></div><button id="out" class="lnk" type="button" hidden>Se déconnecter</button></div></header>
+<main class="v2w" id="app"><p class="meta">Chargement…</p></main>
+<footer class="v2f"><a href="confidentialite.html">Confidentialité et protection des données</a></footer>
 <script src="supabase-2.58.0.js"></script>
 <script src="config.js"></script>
 <script>
@@ -22,7 +22,8 @@
   function slug(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/[^a-z0-9_-]+/g,"-")}
   function mail(u){return slug(u)+"@alma-client.app"}
   function clear(){app.innerHTML=""}
-  function card(title){var p=el("section","panel");if(title)p.appendChild(el("h2",null,title));app.appendChild(p);return p}
+  function setHead(name){$("hi").hidden=!name;$("hn").textContent=name||"Alma Creative Club"}
+  function card(title){var p=el("section","card2");if(title)p.appendChild(el("h2",null,title));app.appendChild(p);return p}
   function field(p,label,type,ph){var l=el("label",null,label),i=el("input");i.type=type||"text";if(ph)i.placeholder=ph;p.appendChild(l);p.appendChild(i);return i}
 
   if(!window.supabase||!window.ALMA||/COLLEZ/.test(ALMA.url)){app.innerHTML="";card("Configuration manquante").appendChild(el("p",null,"Le portail n’est pas encore configuré (config.js)."));return}
@@ -31,7 +32,7 @@
   var timer=null;
 
   function viewLogin(msg){
-    clear();$("out").hidden=true;
+    clear();$("out").hidden=true;setHead(null);
     var p=card("Connexion à votre espace");
     var u=field(p,"Identifiant","text","ex. atelier-zahra_alma"),pw=field(p,"Mot de passe","password");
     var m=el("p","err",msg||"");var b=el("button",null,"Se connecter");b.style.marginTop="14px";
@@ -49,7 +50,7 @@
   }
 
   function viewInvite(code){
-    clear();$("out").hidden=true;
+    clear();$("out").hidden=true;setHead(null);
     sb.rpc("invite_info",{code:code}).then(function(r){
       var info=r.data&&r.data[0];
       if(r.error||!info){var p=card("Lien non valide");p.appendChild(el("p",null,"Ce lien n’est plus valide ou a déjà été utilisé. Si vous avez déjà choisi un mot de passe, connectez-vous."));var b=el("button",null,"Aller à la connexion");b.addEventListener("click",function(){history.replaceState(null,"",location.pathname);invite=null;viewLogin()});p.appendChild(b);return}
@@ -106,43 +107,83 @@
     });
   }
 
+  function ring(pct){
+    var NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("width","84");svg.setAttribute("height","84");svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("role","img");svg.setAttribute("aria-label","Avancement "+pct+" %");
+    function c(stroke,off){var e=document.createElementNS(NS,"circle");e.setAttribute("cx","32");e.setAttribute("cy","32");e.setAttribute("r","26");e.setAttribute("fill","none");e.setAttribute("stroke",stroke);e.setAttribute("stroke-width","8");if(off!=null){e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-dasharray","163.4");e.setAttribute("stroke-dashoffset",String(163.4*(1-off/100)));e.setAttribute("transform","rotate(-90 32 32)")}return e}
+    svg.appendChild(c("#eadfcc"));svg.appendChild(c(pct>=100?"#2f6b4f":"#b5532f",pct));
+    var t=document.createElementNS(NS,"text");t.setAttribute("x","32");t.setAttribute("y","37");t.setAttribute("text-anchor","middle");t.setAttribute("font-size",pct>=100?"13":"15");t.setAttribute("font-weight","700");t.setAttribute("fill","#3b1c22");t.textContent=pct+"%";svg.appendChild(t);return svg;
+  }
+  function stClass(s){s=String(s||"").toLowerCase();return /termin|livr/.test(s)?"ok":(/annul|pause|attente/.test(s)?"warn":"")}
+  function digits(v){return String(v||"").replace(/\D/g,"")}
+
   function build(cl){
-    app.appendChild(el("p","meta","Alma Creative Club · suivi de vos projets"));
-    app.appendChild(el("h1",null,cl.name));
+    clear();setHead(cl.name);
     var box=el("div");app.appendChild(box);
-    var mp=card("Vos notes et messages");
-    var list=el("div","msgs");mp.appendChild(list);
-    var ta=el("textarea");ta.placeholder="Écrire un message à l’équipe…";mp.appendChild(ta);
-    var send=el("button",null,"Envoyer");send.style.marginTop="10px";mp.appendChild(send);
+    var acts=el("div","acts");app.appendChild(acts);
+    var mp=el("section","chatc");mp.id="msgs";app.appendChild(mp);
+    var h=el("h2",null,"Messages");var nb=el("i");nb.hidden=true;h.appendChild(nb);mp.appendChild(h);
+    var list=el("div","msgs2");mp.appendChild(list);
+    var comp=el("div","comp"),ta=el("textarea");ta.placeholder="Écrire à l’équipe…";ta.rows=1;ta.maxLength=2000;ta.setAttribute("aria-label","Votre message");
+    var send=el("button",null,"➤");send.type="button";send.setAttribute("aria-label","Envoyer");comp.appendChild(ta);comp.appendChild(send);mp.appendChild(comp);
     var em=el("p","err");mp.appendChild(em);
+
+    function act(icon,label,fn,href){var a=el(href?"a":"button","act");if(href)a.href=href;else a.type="button";a.appendChild(el("b",null,icon));a.appendChild(document.createTextNode(label));if(fn)a.addEventListener("click",fn);acts.appendChild(a);return a}
+    act("✉","Écrire",function(){mp.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(function(){ta.focus()},350)});
+    var wa=digits(ALMA.whatsapp),ph=digits(ALMA.phone);
+    if(wa)act("💬","WhatsApp",null,"https://wa.me/"+wa).target="_blank";
+    if(ph)act("☎","Appeler",null,"tel:+"+ph);
+
     function loadProjects(){
       sb.from("portal_projects").select("*").order("created_at").then(function(r){
+        if(r.error)return;
         box.innerHTML="";var d=r.data||[];
-        if(!d.length)box.appendChild(el("p","meta","Aucun projet partagé pour le moment."));
+        if(!d.length){var e=el("section","pcard");e.appendChild(el("p","meta","Aucun projet partagé pour le moment. Votre équipe Alma vous les montrera ici dès qu’ils seront lancés."));box.appendChild(e);return}
+        var tp=0,tr=0;d.forEach(function(x){tp+=Number(x.paid)||0;tr+=Math.max(0,(Number(x.total)||0)-(Number(x.paid)||0))});
+        if(d.length>1){
+          var sm=el("div","sum");
+          [["",String(d.length),"projets"],["p",Math.round(tp).toLocaleString("fr-FR"),"payés (MAD)"],["r",Math.round(tr).toLocaleString("fr-FR"),"restent (MAD)"]].forEach(function(c){var x=el("div",c[0]);x.appendChild(el("b",null,c[1]));x.appendChild(el("span",null,c[2]));sm.appendChild(x)});
+          box.appendChild(sm);
+        }
         d.forEach(function(x){
-          var p=el("section","panel"),h=el("div","row");h.appendChild(el("strong",null,x.name));h.appendChild(el("span","tag",x.status));p.appendChild(h);
-          var bar=el("div","bar"),fi=el("i");fi.style.width=Math.min(100,x.progress)+"%";bar.appendChild(fi);p.appendChild(bar);
-          p.appendChild(el("p","meta","Avancement : "+x.progress+" %"));
-          if(Number(x.total)>0){var rest=Math.max(0,x.total-x.paid);p.appendChild(el("p",null,"Total "+mad(x.total)+" · Payé "+mad(x.paid)+(rest>0?" · Reste "+mad(rest):" · Payé en totalité")))}
-          box.appendChild(p);
+          var pg=Math.max(0,Math.min(100,Math.round(Number(x.progress)||0))),tot=Number(x.total)||0,pd=Number(x.paid)||0,rest=Math.max(0,tot-pd);
+          var c=el("section","pcard"),t=el("div","top2");t.appendChild(el("strong",null,x.name));t.appendChild(el("span","st "+stClass(x.status),x.status));c.appendChild(t);
+          var big=el("div","pbig");big.appendChild(ring(pg));var tx=el("div");tx.appendChild(el("b",null,"Avancement"));
+          tx.appendChild(el("span",null,x.next_step?"Prochaine étape : "+x.next_step:(pg>=100?"Projet terminé":"Votre équipe travaille sur ce projet")));big.appendChild(tx);c.appendChild(big);
+          if(tot>0){
+            var sp=el("div","split"),fi=el("i");fi.style.width=Math.min(100,Math.round(pd/tot*100))+"%";sp.appendChild(fi);c.appendChild(sp);
+            var lg=el("div","leg");[["Payé ",mad(pd)],["Reste ",rest>0?mad(rest):"0 MAD"],["Total ",mad(tot)]].forEach(function(z){var s2=el("span",null,z[0]);s2.appendChild(el("b",null,z[1]));lg.appendChild(s2)});c.appendChild(lg);
+          }
+          box.appendChild(c);
         });
       });
     }
+    var lastN=-1;
     function loadMsgs(){
       sb.from("portal_messages").select("*").order("created_at").then(function(r){
-        list.innerHTML="";var d=r.data||[];
-        if(!d.length)list.appendChild(el("p","meta","Aucun message pour l’instant."));
-        d.forEach(function(m){var e=el("div","msg"+(m.from_team?" team":""));e.appendChild(el("small",null,(m.from_team?"Alma":"Vous")+" · "+ts(m.created_at)));e.appendChild(document.createTextNode(m.body));list.appendChild(e)});
+        if(r.error)return;
+        var d=r.data||[];
+        if(d.length===lastN)return;
+        var fresh=lastN>=0&&d.length>lastN&&d[d.length-1].from_team;lastN=d.length;
+        list.innerHTML="";
+        var wm=el("div","b t");wm.appendChild(el("small",null,"Alma · Bienvenue"));
+        wm.appendChild(document.createTextNode(ALMA.welcome||("Bienvenue sur votre espace, "+cl.name+" ! Vous suivez ici l’avancement de vos projets et vos paiements, et vous pouvez nous écrire à tout moment. Nous vous répondons rapidement.")));
+        list.appendChild(wm);
+        d.forEach(function(m){var e=el("div","b "+(m.from_team?"t":"m"));e.appendChild(el("small",null,(m.from_team?"Alma":"Vous")+" · "+ts(m.created_at)));e.appendChild(document.createTextNode(m.body));list.appendChild(e)});
         list.scrollTop=list.scrollHeight;
+        nb.hidden=!fresh;if(fresh)nb.textContent="nouveau";
       });
     }
-    send.addEventListener("click",function(){
+    function grow(){ta.style.height="44px";ta.style.height=Math.min(140,ta.scrollHeight)+"px"}
+    function doSend(){
       var t=ta.value.trim();if(!t)return;em.textContent="";send.disabled=true;
       sb.from("portal_messages").insert({client_id:cl.id,from_team:false,body:t.slice(0,2000)}).then(function(r){
         send.disabled=false;if(r.error){em.textContent="Message non envoyé. Réessayez.";return}
-        ta.value="";loadMsgs();
+        ta.value="";grow();lastN=-1;loadMsgs();
       });
-    });
+    }
+    ta.addEventListener("input",grow);
+    ta.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!window.matchMedia("(pointer:coarse)").matches){e.preventDefault();doSend()}});
+    send.addEventListener("click",doSend);
     loadProjects();loadMsgs();
     clearInterval(timer);timer=setInterval(function(){loadProjects();loadMsgs()},20000);
   }

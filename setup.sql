@@ -174,3 +174,6 @@ create trigger limit_client_messages before insert on portal_messages
 
 -- 6. Index (rapidite quand il y aura beaucoup de messages)
 create index if not exists pm_client_idx on portal_messages (client_id, created_at);
+
+-- Prochaine étape affichée au client (ajouté avec le portail v2)
+alter table public.portal_projects add column if not exists next_step text not null default '';

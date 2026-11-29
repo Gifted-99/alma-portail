@@ -230,7 +230,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
   }
   function cleanProjects(x){
     var src=Array.isArray(x.projects)?x.projects:((num(x.total)>0||num(x.paid)>0)?[{name:"Projet 1",total:x.total,paid:x.paid}]:[]);
-    return src.map(function(p){return {id:String(p.id||uid()),name:String(p.name||"Projet"),status:PSTATUS.indexOf(p.status)>-1?p.status:"En cours",shared:!!p.shared,progress:Math.min(100,num(p.progress)),total:num(p.total),paid:num(p.paid),items:cleanItems(p.items)}});
+    return src.map(function(p){return {id:String(p.id||uid()),name:String(p.name||"Projet"),status:PSTATUS.indexOf(p.status)>-1?p.status:"En cours",shared:!!p.shared,next:String(p.next||"").slice(0,200),progress:Math.min(100,num(p.progress)),total:num(p.total),paid:num(p.paid),items:cleanItems(p.items)}});
   }
   var CTYPES=["Service","Pack","Produit"];
   function cleanCat(list){
@@ -260,7 +260,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
       var keep={};d.projects.forEach(function(p){keep[p.id]=1});
       var del=(r.data||[]).map(function(x){return x.crm_id}).filter(function(i){return !keep[i]});
       var ops=[];
-      if(d.projects.length)ops.push(sb.from("portal_projects").upsert(d.projects.map(function(p){return {client_id:pid,crm_id:p.id,name:p.name,status:p.status,progress:Math.round(p.progress||0),total:p.total||0,paid:p.paid||0}}),{onConflict:"client_id,crm_id"}).then(chk));
+      if(d.projects.length)ops.push(sb.from("portal_projects").upsert(d.projects.map(function(p){return {client_id:pid,crm_id:p.id,name:p.name,status:p.status,progress:Math.round(p.progress||0),total:p.total||0,paid:p.paid||0,next_step:p.next||""}}),{onConflict:"client_id,crm_id"}).then(chk));
       if(del.length)ops.push(sb.from("portal_projects").delete().eq("client_id",pid).in("crm_id",del).then(chk));
       return Promise.all(ops);
     });
@@ -662,6 +662,9 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     var pp=el("input");pp.inputMode="decimal";pp.value=pr.paid||"";bind(pp,pr,"paid",true);
     row.appendChild(field("Avancement (%)",pg));row.appendChild(field("Total (MAD)",tt));row.appendChild(field("Payé (MAD)",pp));
     b.appendChild(row);
+    var nx=el("input");nx.maxLength=200;nx.value=pr.next||"";nx.placeholder="ex. Validation du premier visuel avant mercredi";
+    nx.addEventListener("change",function(){pr.next=nx.value.trim();save()});
+    b.appendChild(field("Prochaine étape (visible par le client si le projet est partagé)",nx));
     var rm=el("button","ghost","Supprimer ce projet");rm.type="button";var armed=false;
     rm.addEventListener("click",function(){
       if(!armed){armed=true;rm.textContent="Confirmer ?";return}
