@@ -232,11 +232,12 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     var src=Array.isArray(x.projects)?x.projects:((num(x.total)>0||num(x.paid)>0)?[{name:"Projet 1",total:x.total,paid:x.paid}]:[]);
     return src.map(function(p){return {id:String(p.id||uid()),name:String(p.name||"Projet"),status:PSTATUS.indexOf(p.status)>-1?p.status:"En cours",shared:!!p.shared,progress:Math.min(100,num(p.progress)),total:num(p.total),paid:num(p.paid),items:cleanItems(p.items)}});
   }
+  var CTYPES=["Service","Pack","Produit"];
   function cleanCat(list){
     var out=[];if(!Array.isArray(list))return out;
     list.forEach(function(x){
       if(!x||typeof x.name!=="string"||!x.name.trim())return;
-      out.push({id:String(x.id||uid()),type:x.type==="Pack"?"Pack":"Produit",name:x.name.trim(),price:num(x.price),desc:String(x.desc||"")});
+      out.push({id:String(x.id||uid()),type:CTYPES.indexOf(x.type)>-1?x.type:"Produit",name:x.name.trim(),price:num(x.price),desc:String(x.desc||""),cat:String(x.cat||""),tarif:String(x.tarif||"")});
     });
     return out;
   }
@@ -491,11 +492,73 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     v.appendChild(p);
   }
 
+  function loadExcelLib(){
+    if(window.ExcelJS)return Promise.resolve();
+    return new Promise(function(ok,ko){var s=document.createElement("script");s.src="exceljs-4.4.0.min.js";s.onload=ok;s.onerror=function(){ko(new Error("Bibliothèque Excel introuvable"))};document.head.appendChild(s)});
+  }
+  function cellText(c){var v=c&&c.value;if(v==null)return"";if(typeof v==="object"){if(v.richText)return v.richText.map(function(r){return r.text}).join("");if(v.text!=null)return String(v.text);if(v.result!=null)return String(v.result);return""}return String(v)}
+  function hashId(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return "x"+(h>>>0).toString(36)}
+  function readCatalogueExcel(file){
+    return loadExcelLib().then(function(){return file.arrayBuffer()}).then(function(buf){
+      var wb=new ExcelJS.Workbook();return wb.xlsx.load(buf);
+    }).then(function(wb){
+      var ws=wb.getWorksheet("Catalogue")||wb.worksheets[0];if(!ws)throw new Error("Feuille introuvable");
+      var head=-1,col={};
+      for(var r=1;r<=Math.min(ws.rowCount,15)&&head<0;r++){
+        var row=ws.getRow(r),m={};
+        row.eachCell(function(c,n){var t=cellText(c).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+          if(t==="type"||t.indexOf("type")===0)m.type=n;else if(t.indexOf("categorie")===0)m.cat=n;else if(t==="nom"||t.indexOf("nom")===0)m.name=n;
+          else if(t.indexOf("prix")===0)m.price=n;else if(t.indexOf("tarification")===0)m.tarif=n;else if(t.indexOf("description")===0)m.desc=n});
+        if(m.name&&m.price){head=r;col=m}
+      }
+      if(head<0)throw new Error("Colonnes « Nom » et « Prix » introuvables");
+      var out=[],seen={};
+      for(var i=head+1;i<=ws.rowCount;i++){
+        var rw=ws.getRow(i),name=cellText(rw.getCell(col.name)).trim();if(!name)continue;
+        var ty=col.type?cellText(rw.getCell(col.type)).trim().toLowerCase():"";
+        var type=ty.indexOf("pack")===0?"Pack":(ty.indexOf("prod")===0?"Produit":"Service");
+        var tf=col.tarif?cellText(rw.getCell(col.tarif)).trim():"";
+        var it={id:"",type:type,name:name,price:num(cellText(rw.getCell(col.price))),desc:col.desc?cellText(rw.getCell(col.desc)).trim():"",cat:col.cat?cellText(rw.getCell(col.cat)).trim():"",tarif:tf};
+        it.id=hashId(type+"|"+name.toLowerCase());if(seen[it.id])continue;seen[it.id]=1;out.push(it);
+      }
+      if(!out.length)throw new Error("Aucune ligne remplie trouvée");
+      return out;
+    });
+  }
+  function catImportPanel(){
+    var p=el("section","panel");p.style.marginBottom="18px";
+    p.appendChild(el("h2",null,"Importer depuis Excel"));
+    p.appendChild(el("p","meta","Choisissez le fichier du catalogue rempli (modèle Alma Creative Club). Les lignes déjà présentes (même type et même nom) sont mises à jour, les autres ajoutées. Rien n’est supprimé."));
+    var fi=el("input");fi.type="file";fi.accept=".xlsx";
+    var err=el("p");err.style.color="var(--loss)";
+    fi.addEventListener("change",function(){
+      var f=fi.files&&fi.files[0];if(!f)return;err.textContent="Lecture du fichier…";
+      readCatalogueExcel(f).then(function(list){
+        err.textContent="";
+        var exist={};catalogue.forEach(function(c){exist[c.id]=1});
+        var upd=list.filter(function(x){return exist[x.id]}).length,add=list.length-upd;
+        openDlg("Importer le catalogue",function(b){
+          b.appendChild(el("p",null,list.length+" ligne(s) trouvée(s) : "+add+" à ajouter, "+upd+" à mettre à jour."));
+          var ul=el("div","catlist");list.slice(0,6).forEach(function(x){var r=el("p","meta",x.type+" · "+(x.cat||"sans catégorie")+" · "+x.name+" · "+mad(x.price)+(x.tarif?" · "+x.tarif:""));ul.appendChild(r)});
+          if(list.length>6)ul.appendChild(el("p","meta","… et "+(list.length-6)+" autre(s)"));b.appendChild(ul);
+          var a=el("div","dlg-actions");a.appendChild(btn("Annuler",closeDlg,true));
+          a.appendChild(btn("Importer",function(){
+            var cm={};catalogue.forEach(function(c,k){cm[c.id]=k});
+            list.forEach(function(x){if(cm[x.id]!==undefined)catalogue[cm[x.id]]=x;else catalogue.push(x)});
+            saveCat();closeDlg();render();
+          }));b.appendChild(a);
+        });
+      }).catch(function(e){err.textContent="Import impossible : "+((e&&e.message)||e)});
+      fi.value="";
+    });
+    p.appendChild(fi);p.appendChild(err);return p;
+  }
   function viewCatalogue(v){
+    v.appendChild(catImportPanel());
     var p=el("section","panel");
     p.appendChild(el("h2",null,"Ajouter un produit ou un pack"));
     var form=el("div","form");
-    var t=el("select");["Produit","Pack"].forEach(function(s){var o=el("option",null,s);o.value=s;t.appendChild(o)});
+    var t=el("select");CTYPES.forEach(function(s){var o=el("option",null,s);o.value=s;t.appendChild(o)});
     var n=el("input");n.placeholder="ex. Pack Starter";
     var pr=el("input");pr.inputMode="decimal";pr.placeholder="0";
     var d=el("input");d.placeholder="Ce qui est inclus…";
@@ -516,7 +579,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     catalogue.forEach(function(it){
       var row=el("div","catrow");
       if(it.id===catEdit){
-        var et=el("select");["Produit","Pack"].forEach(function(s){var o=el("option",null,s);o.value=s;if(s===it.type)o.selected=true;et.appendChild(o)});
+        var et=el("select");CTYPES.forEach(function(s){var o=el("option",null,s);o.value=s;if(s===it.type)o.selected=true;et.appendChild(o)});
         var en=el("input");en.value=it.name;
         var ep=el("input");ep.inputMode="decimal";ep.value=it.price||"";
         var ed=el("input");ed.value=it.desc;
@@ -534,7 +597,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
         row.appendChild(f);
       }else{
         var top=el("div","cat-top"),left=el("div");
-        left.appendChild(el("strong",null,it.name));left.appendChild(document.createTextNode(" "));left.appendChild(el("span","tag",it.type));
+        left.appendChild(el("strong",null,it.name));left.appendChild(document.createTextNode(" "));left.appendChild(el("span","tag",it.type));if(it.cat){left.appendChild(document.createTextNode(" "));left.appendChild(el("span","tag",it.cat))}if(it.tarif){left.appendChild(document.createTextNode(" "));left.appendChild(el("span","tag",it.tarif))}
         top.appendChild(left);top.appendChild(el("strong",null,mad(it.price)));row.appendChild(top);
         if(it.desc)row.appendChild(el("p","meta",it.desc));
         var f2=el("div","foot");
