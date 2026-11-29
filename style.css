@@ -75,3 +75,4 @@ main.v2w{max-width:640px;margin:-44px auto 0;padding:0 14px 40px}
 foot.v2f,.v2f{max-width:640px;margin:0 auto;padding:0 16px 30px;font-size:.85rem}
 .v2f a{color:var(--muted)}
 @media(min-width:700px){.hero h1{font-size:1.6rem}}
+[hidden]{display:none!important}
