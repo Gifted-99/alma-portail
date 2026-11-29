@@ -102,3 +102,75 @@ drop policy if exists crm_c_team on crm_clients;
 create policy crm_c_team on crm_clients for all to authenticated using (is_team()) with check (is_team());
 drop policy if exists crm_k_team on crm_catalogue;
 create policy crm_k_team on crm_catalogue for all to authenticated using (is_team()) with check (is_team());
+
+-- ===== Durcissement (audit du 29/11) =====
+-- 1. Fonctions : retirer l'acces anonyme
+revoke execute on function public.claim_invite(text) from public, anon;
+revoke execute on function public.is_team() from public, anon;
+revoke execute on function public.my_client_id() from public, anon;
+grant execute on function public.claim_invite(text), public.is_team(), public.my_client_id() to authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+
+-- 2. Reinitialiser l'acces d'un client (mot de passe oublie) : supprime son compte, genere un nouveau lien
+create or replace function public.reset_client(pid uuid) returns text
+  language plpgsql security definer set search_path = public as $$
+declare uid uuid; code text;
+begin
+  if not is_team() then raise exception 'non autorise'; end if;
+  select user_id into uid from portal_clients where id = pid;
+  code := replace(gen_random_uuid()::text, '-', '');
+  update portal_clients set user_id = null, invite_code = code where id = pid;
+  if uid is not null then delete from auth.users where id = uid; end if;
+  return code;
+end $$;
+
+-- 3. Supprimer un client ET son compte de connexion (evite les comptes orphelins)
+create or replace function public.purge_client(pid uuid) returns void
+  language plpgsql security definer set search_path = public as $$
+declare uid uuid;
+begin
+  if not is_team() then raise exception 'non autorise'; end if;
+  select user_id into uid from portal_clients where id = pid;
+  delete from portal_clients where id = pid;
+  if uid is not null then delete from auth.users where id = uid; end if;
+end $$;
+revoke execute on function public.reset_client(uuid), public.purge_client(uuid) from public, anon;
+grant execute on function public.reset_client(uuid), public.purge_client(uuid) to authenticated;
+
+-- 4. Un compte client ne peut etre cree qu'avec le code d'invitation du bon client
+create or replace function public.guard_client_signup() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if new.email ilike '%@alma-client.app' then
+    if not exists (
+      select 1 from portal_clients pc
+       where pc.user_id is null
+         and pc.invite_code = (new.raw_user_meta_data ->> 'invite')
+         and lower(pc.username) || '@alma-client.app' = lower(new.email)
+    ) then
+      raise exception 'invitation invalide';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_client_signup on auth.users;
+create trigger guard_client_signup before insert on auth.users
+  for each row execute function public.guard_client_signup();
+
+-- 5. Anti-spam : 30 messages clients par heure et par client
+create or replace function public.limit_client_messages() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if new.from_team = false and (
+    select count(*) from portal_messages
+     where client_id = new.client_id and from_team = false and created_at > now() - interval '1 hour') >= 30 then
+    raise exception 'trop de messages';
+  end if;
+  return new;
+end $$;
+drop trigger if exists limit_client_messages on portal_messages;
+create trigger limit_client_messages before insert on portal_messages
+  for each row execute function public.limit_client_messages();
+
+-- 6. Index (rapidite quand il y aura beaucoup de messages)
+create index if not exists pm_client_idx on portal_messages (client_id, created_at);

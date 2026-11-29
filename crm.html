@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alma Creative Club · CRM équipe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -190,7 +191,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     <button id="lgo" type="button">Se connecter</button>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script src="supabase-2.58.0.js"></script>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -276,7 +277,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     Object.keys(lastC).forEach(function(id){
       if(!seen[id]){
         var old=JSON.parse(lastC[id]);delete lastC[id];
-        queue(function(){return sb.from("crm_clients").delete().eq("id",id).then(chk).then(function(){if(old.pid)return sb.from("portal_clients").delete().eq("id",old.pid).then(chk)})});
+        queue(function(){return sb.from("crm_clients").delete().eq("id",id).then(chk).then(function(){if(old.pid)return sb.rpc("purge_client",{pid:old.pid}).then(chk)})});
       }
     });
   }
@@ -708,9 +709,9 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
   }
   function refreshPortal(){
     if(!sb||!ME)return Promise.resolve();
-    return Promise.all([sb.from("portal_clients").select("*"),sb.from("portal_messages").select("client_id,from_team,read_by_team,body,created_at").order("created_at")]).then(function(res){
+    return Promise.all([sb.from("portal_clients").select("*"),sb.from("portal_messages").select("client_id,from_team,read_by_team,body,created_at").order("created_at",{ascending:false}).limit(2000)]).then(function(res){
       if(res[0].data){var p={};res[0].data.forEach(function(x){p[x.id]=x});PC=p}
-      if(res[1].data){var m={};res[1].data.forEach(function(x){(m[x.client_id]=m[x.client_id]||[]).push({from:x.from_team?"team":"client",text:x.body,at:Date.parse(x.created_at),read:x.read_by_team})});MSG=m}
+      if(res[1].data){var m={};res[1].data.slice().reverse().forEach(function(x){(m[x.client_id]=m[x.client_id]||[]).push({from:x.from_team?"team":"client",text:x.body,at:Date.parse(x.created_at),read:x.read_by_team})});MSG=m}
       Object.keys(notesEls).forEach(function(pid){notesEls[pid]=notesEls[pid].filter(function(l){return document.body.contains(l)});notesEls[pid].forEach(function(l){drawMsgs(l,MSG[pid])})});
       var cc=view==="client"&&find(curId);if(cc&&cc.pid)markSeen(cc.pid);
       updBadge();drawNav();
@@ -779,6 +780,21 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
       createSpace(cl).then(draw,function(e){body.innerHTML="";body.appendChild(el("p","late-msg","Création impossible : "+((e&&e.message)||e)));close()});
     });
   }
+  function resetDialog(cl){
+    openDlg("Réinitialiser l’accès de "+cl.name,function(b){
+      b.appendChild(el("p",null,"À utiliser si le client a oublié son mot de passe. Son ancien mot de passe est supprimé, ses projets et messages restent. Un nouveau lien d’invitation est créé : il choisira un nouveau mot de passe."));
+      var err=el("p","late-msg");b.appendChild(err);
+      var a=el("div","dlg-actions");
+      a.appendChild(btn("Annuler",closeDlg,true));
+      a.appendChild(btn("Réinitialiser",function(){
+        sb.rpc("reset_client",{pid:cl.pid}).then(function(r){
+          if(r.error){err.textContent="Impossible : "+r.error.message;return}
+          refreshPortal().then(function(){shareDialog(cl)});
+        });
+      }));
+      b.appendChild(a);
+    });
+  }
   function fmtTs(t){try{return new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}}
   function drawMsgs(list,arr){
     list.innerHTML="";
@@ -820,6 +836,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     p.appendChild(el("p","meta",(pc.user_id?"Compte actif":"Invitation envoyée, en attente que le client choisisse son mot de passe")+" · identifiant : "+pc.username+". Il voit uniquement les projets cochés « Visible par le client » (nom, statut, avancement, total et montant payé) et ses propres messages."));
     p.appendChild(msgBox(cl.pid));
     p.appendChild(composer(cl.pid));
+    var rb=btn("Réinitialiser l’accès (mot de passe oublié)",function(){resetDialog(cl)},true);rb.style.marginTop="12px";p.appendChild(rb);
     return p;
   }
 
@@ -1041,7 +1058,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
   $("lp").addEventListener("keydown",function(e){if(e.key==="Enter")$("lgo").click()});
   $("out").addEventListener("click",function(){sb.auth.signOut().then(function(){location.reload()})});
   if(!window.supabase||!window.ALMA){dbErr("Configuration manquante (config.js).");return}
-  sb=supabase.createClient(ALMA.url,ALMA.key);
+  sb=supabase.createClient(ALMA.url,ALMA.key,{auth:{storageKey:"alma-crm-auth"}});
   sb.auth.getSession().then(function(s){if(s.data.session)enter();else showLogin()});
 })();
 </script>

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Votre espace · Alma Creative Club</title>
 <link rel="stylesheet" href="style.css">
@@ -10,7 +11,7 @@
 <header class="top"><b>Alma Creative Club</b><button id="out" class="ghost" hidden style="color:#f4ebdc;border-color:#c98d96">Se déconnecter</button></header>
 <div class="wrap" id="app"><p class="meta">Chargement…</p></div>
 <footer style="max-width:760px;margin:0 auto;padding:0 16px 30px;font-size:.85rem"><a href="confidentialite.html" style="color:#7b6459">Confidentialité et protection des données</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script src="supabase-2.58.0.js"></script>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -81,8 +82,8 @@
         if(!ck.checked){m.textContent="Vous devez accepter le traitement de vos données pour créer votre espace.";return}
         if(!pwOk()){m.textContent="Le mot de passe ne respecte pas toutes les conditions ci-dessus.";return}
         b.disabled=true;
-        sb.auth.signUp({email:mail(info.username),password:a.value}).then(function(s){
-          if(s.error){b.disabled=false;m.textContent=/registered|exists/i.test(s.error.message)?"Un compte existe déjà : retournez à la connexion.":"Création impossible : "+s.error.message;return}
+        sb.auth.signUp({email:mail(info.username),password:a.value,options:{data:{invite:code}}}).then(function(s){
+          if(s.error){b.disabled=false;m.textContent=/registered|exists/i.test(s.error.message)?"Un compte existe déjà : retournez à la connexion.":(/database error|invitation/i.test(s.error.message)?"Ce lien d’invitation n’est plus valide. Demandez-en un nouveau à l’équipe Alma.":(/password|weak/i.test(s.error.message)?"Mot de passe refusé : utilisez au moins 8 caractères avec des lettres et des chiffres.":"Création impossible : "+s.error.message));return}
           if(!s.data.session){b.disabled=false;m.textContent="Création impossible : la confirmation par e-mail est activée sur Supabase. Prévenez l’équipe Alma.";return}
           sb.rpc("claim_invite",{code:code}).then(function(k){
             if(k.error||!k.data){b.disabled=false;m.textContent="Ce lien a déjà été utilisé.";return}
