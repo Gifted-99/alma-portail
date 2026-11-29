@@ -40,6 +40,12 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
 .nav .cnt{font-size:.82rem;font-weight:600}
 .side-foot{margin-top:auto;border-top:1px solid rgba(244,235,220,.3);padding-top:16px;display:flex;flex-direction:column;gap:10px}
 .side-foot button{min-height:44px;text-align:left;background:transparent;color:#f4ebdc;border:1px solid rgba(244,235,220,.5);font-weight:500;padding:0 14px}
+.opts summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;border:1px solid rgba(244,235,220,.5);border-radius:8px;padding:0 14px;font-weight:500;color:#f4ebdc}
+.opts summary::-webkit-details-marker{display:none}
+.opts summary::after{content:"▾";transition:transform .2s}
+.opts[open] summary::after{transform:rotate(180deg)}
+.opts summary:focus-visible{outline:2px solid #f4ebdc;outline-offset:2px}
+.opts-in{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .main{flex:999 1 560px;min-width:0;padding:26px 34px 44px}
 .topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -160,9 +166,14 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
     <div class="side-foot">
       <p id="sync" class="sync">Connexion…</p>
-      <button id="exp" type="button">Exporter les données</button>
-      <button id="imp" type="button">Importer des données</button>
-      <button id="pwd" type="button">Changer mon mot de passe</button>
+      <details class="opts">
+        <summary>Options</summary>
+        <div class="opts-in">
+          <button id="exp" type="button">Exporter les données</button>
+          <button id="imp" type="button">Importer des données</button>
+          <button id="pwd" type="button">Changer mon mot de passe</button>
+        </div>
+      </details>
       <button id="out" type="button">Se déconnecter</button>
     </div>
   </aside>
