@@ -162,6 +162,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
       <p id="sync" class="sync">Connexion…</p>
       <button id="exp" type="button">Exporter les données</button>
       <button id="imp" type="button">Importer des données</button>
+      <button id="pwd" type="button">Changer mon mot de passe</button>
       <button id="out" type="button">Se déconnecter</button>
     </div>
   </aside>
@@ -1056,6 +1057,29 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
     });
   });
   $("lp").addEventListener("keydown",function(e){if(e.key==="Enter")$("lgo").click()});
+  function pwdDialog(){
+    openDlg("Changer mon mot de passe",function(b){
+      b.appendChild(el("p",null,"Choisissez un nouveau mot de passe : au moins 8 caractères, avec des lettres et des chiffres."));
+      var p1=el("input");p1.type="password";p1.placeholder="Nouveau mot de passe";p1.autocomplete="new-password";
+      var p2=el("input");p2.type="password";p2.placeholder="Confirmer le mot de passe";p2.autocomplete="new-password";
+      var err=el("p","late-msg");
+      b.appendChild(p1);b.appendChild(p2);b.appendChild(err);
+      var a=el("div","dlg-actions");
+      a.appendChild(btn("Annuler",closeDlg,true));
+      a.appendChild(btn("Enregistrer",function(){
+        var v=p1.value;err.style.color="";
+        if(v.length<8||!/[A-Za-z]/.test(v)||!/[0-9]/.test(v)){err.textContent="Le mot de passe doit avoir au moins 8 caractères, avec des lettres et des chiffres.";return}
+        if(v!==p2.value){err.textContent="Les deux mots de passe ne sont pas identiques.";return}
+        sb.auth.updateUser({password:v}).then(function(r){
+          if(r.error){err.textContent="Impossible : "+r.error.message;return}
+          p1.value="";p2.value="";err.style.color="#2f6b4a";err.textContent="Mot de passe modifié.";
+          setTimeout(closeDlg,1200);
+        });
+      }));
+      b.appendChild(a);
+    });
+  }
+  $("pwd").addEventListener("click",pwdDialog);
   $("out").addEventListener("click",function(){sb.auth.signOut().then(function(){location.reload()})});
   if(!window.supabase||!window.ALMA){dbErr("Configuration manquante (config.js).");return}
   sb=supabase.createClient(ALMA.url,ALMA.key,{auth:{storageKey:"alma-crm-auth"}});
