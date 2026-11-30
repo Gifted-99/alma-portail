@@ -125,3 +125,19 @@ input,select,textarea{border-radius:12px;background:var(--bg)}
 header.hero{padding-bottom:58px}
 button.off{background:#f2ede7;color:#4a0007;border:1px solid #4a0007}
 button.off:hover{background:#e8e0d4}
+
+/* Création du mot de passe */
+.pwf{position:relative}
+.pwf .chk{position:absolute;right:14px;bottom:10px;width:24px;height:24px;border-radius:50%;background:var(--gain);color:#fff;font-size:.8rem;font-weight:700;display:none;align-items:center;justify-content:center;line-height:1}
+.pwf.good .chk{display:flex}
+.pwf input{padding-right:48px}
+input.good{border-color:var(--gain);box-shadow:0 0 0 1px var(--gain)}
+input.bad{border-color:var(--burgundy)}
+input:-webkit-autofill,input:-webkit-autofill:focus,input:-webkit-autofill:hover{-webkit-box-shadow:0 0 0 1000px #f2ede7 inset!important;box-shadow:0 0 0 1000px #f2ede7 inset!important;-webkit-text-fill-color:#1a1a1a;caret-color:#1a1a1a;transition:background-color 9999s}
+input.good:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #f2ede7 inset,0 0 0 1px var(--gain)!important}
+.rule{color:var(--muted);transition:color .15s}
+.rule.good{color:var(--gain);font-weight:600}
+.consent input[type=checkbox]{accent-color:var(--burgundy);width:20px;height:20px;flex:none}
+.card2 a{color:var(--burgundy);font-weight:600;text-underline-offset:3px}
+button.ready{background:var(--burgundy);color:#f2ede7;border-color:var(--burgundy)}
+button.ready:hover{background:#350005}

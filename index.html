@@ -7,7 +7,7 @@
 <title>Votre espace · Alma Creative Club</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body class="v2">
 <header class="hero"><div class="in"><img src="logo-alma-blanc.png" alt="Alma Creative Club"><div class="n"><small id="hi" hidden>Bonjour,</small><h1 id="hn">Alma Creative Club</h1></div><button id="out" class="lnk" type="button" hidden>Se déconnecter</button></div></header>
@@ -61,23 +61,25 @@
       var id=el("p");id.style.cssText="font-weight:700;font-size:1.15rem";id.textContent=info.username;p.appendChild(id);
       p.appendChild(el("p","meta","Notez-le bien. Choisissez maintenant votre mot de passe (8 caractères minimum)."));
       var a=field(p,"Mot de passe","password"),c=field(p,"Confirmer le mot de passe","password");
-      var cw=el("label");cw.style.cssText="display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#1a1a1a;font-size:.9rem";
+      [a,c].forEach(function(i){var w=el("div","pwf");i.parentNode.insertBefore(w,i);w.appendChild(i);var k=el("span","chk","\u2713");k.setAttribute("aria-hidden","true");w.appendChild(k)});
+      var cw=el("label","consent");cw.style.cssText="display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#1a1a1a;font-size:.9rem";
       var ck=el("input");ck.type="checkbox";ck.style.cssText="width:auto;min-height:0;margin-top:4px";cw.appendChild(ck);
       var ct=el("span");ct.appendChild(document.createTextNode("J’accepte que mes données (nom, projets, montants, messages) soient traitées par ALMA ORIGINALS pour le suivi de mes projets, et hébergées sur des serveurs situés hors du Maroc. "));
       var cl2=el("a",null,"En savoir plus");cl2.href="confidentialite.html";cl2.target="_blank";ct.appendChild(cl2);cw.appendChild(ct);p.appendChild(cw);
       var rules=el("ul");rules.style.cssText="list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:4px;font-size:.9rem";
       var RL=[["Au moins 8 caractères",function(){return a.value.length>=8}],["Au moins une lettre",function(){return /[A-Za-z\u00C0-\u024F]/.test(a.value)}],["Au moins un chiffre",function(){return /\d/.test(a.value)}],["Les deux mots de passe sont identiques",function(){return a.value.length>0&&a.value===c.value}]];
-      var RE=RL.map(function(r){var li=el("li");li.style.cssText="color:#7b6459;transition:color .15s";rules.appendChild(li);return li});
+      var RE=RL.map(function(r){var li=el("li","rule");rules.appendChild(li);return li});
       p.insertBefore(rules,cw);
       var m=el("p","err");var b=el("button","off","Créer mon espace");b.style.marginTop="14px";p.appendChild(m);p.appendChild(b);
       function pwOk(){return RL.every(function(r){return r[1]()})}
       function refresh(){
-        RL.forEach(function(r,i){var ok=r[1]();RE[i].textContent=(ok?"✓ ":"○ ")+r[0];RE[i].style.color=ok?"#1f7a46":"#7b6459";RE[i].style.fontWeight=ok?"600":"400"});
+        RL.forEach(function(r,i){var ok=r[1]();RE[i].textContent=(ok?"✓ ":"○ ")+r[0];RE[i].classList.toggle("good",ok)});
         var good=pwOk();
-        a.style.borderColor=a.value?(RL[0][1]()&&RL[1][1]()&&RL[2][1]()?"#1f7a46":"#4a0007"):"";
-        c.style.borderColor=c.value?(RL[3][1]()?"#1f7a46":"#4a0007"):"";
+        var aok=RL[0][1]()&&RL[1][1]()&&RL[2][1](),cok=RL[3][1]();
+        a.classList.toggle("good",aok);a.parentNode.classList.toggle("good",aok);a.classList.toggle("bad",!!a.value&&!aok);
+        c.classList.toggle("good",cok);c.parentNode.classList.toggle("good",cok);c.classList.toggle("bad",!!c.value&&!cok);
         var all=good&&ck.checked;
-        b.style.background=all?"#1f7a46":"";b.style.opacity=all?"1":".6";
+        b.classList.toggle("ready",all);b.style.opacity=all?"1":".6";
       }
       [a,c].forEach(function(i){i.addEventListener("input",refresh)});ck.addEventListener("change",refresh);refresh();
       b.addEventListener("click",function(){
