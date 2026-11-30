@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Votre espace · Alma Creative Club</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="v2">
 <header class="hero"><div class="in"><img src="logo.png" alt="Alma Creative Club"><div class="n"><small id="hi" hidden>Bonjour,</small><h1 id="hn">Alma Creative Club</h1></div><button id="out" class="lnk" type="button" hidden>Se déconnecter</button></div></header>
@@ -34,7 +34,7 @@
   function viewLogin(msg){
     clear();$("out").hidden=true;setHead(null);
     var p=card("Connexion à votre espace");
-    var u=field(p,"Identifiant","text","ex. atelier-zahra_alma"),pw=field(p,"Mot de passe","password");
+    var u=field(p,"Identifiant","text","Votre identifiant"),pw=field(p,"Mot de passe","password");
     var m=el("p","err",msg||"");var b=el("button",null,"Se connecter");b.style.marginTop="14px";
     p.appendChild(m);p.appendChild(b);
     p.appendChild(el("p","meta","Première visite ? Utilisez le lien d’invitation que l’équipe Alma vous a envoyé."));
@@ -59,7 +59,7 @@
       var id=el("p");id.style.cssText="font-weight:700;font-size:1.15rem";id.textContent=info.username;p.appendChild(id);
       p.appendChild(el("p","meta","Notez-le bien. Choisissez maintenant votre mot de passe (8 caractères minimum)."));
       var a=field(p,"Mot de passe","password"),c=field(p,"Confirmer le mot de passe","password");
-      var cw=el("label");cw.style.cssText="display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#3b1c22;font-size:.9rem";
+      var cw=el("label");cw.style.cssText="display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#1a1a1a;font-size:.9rem";
       var ck=el("input");ck.type="checkbox";ck.style.cssText="width:auto;min-height:0;margin-top:4px";cw.appendChild(ck);
       var ct=el("span");ct.appendChild(document.createTextNode("J’accepte que mes données (nom, projets, montants, messages) soient traitées par ALMA ORIGINALS pour le suivi de mes projets, et hébergées sur des serveurs situés hors du Maroc. "));
       var cl2=el("a",null,"En savoir plus");cl2.href="confidentialite.html";cl2.target="_blank";ct.appendChild(cl2);cw.appendChild(ct);p.appendChild(cw);
@@ -72,8 +72,8 @@
       function refresh(){
         RL.forEach(function(r,i){var ok=r[1]();RE[i].textContent=(ok?"✓ ":"○ ")+r[0];RE[i].style.color=ok?"#1f7a46":"#7b6459";RE[i].style.fontWeight=ok?"600":"400"});
         var good=pwOk();
-        a.style.borderColor=a.value?(RL[0][1]()&&RL[1][1]()&&RL[2][1]()?"#1f7a46":"#b5532f"):"";
-        c.style.borderColor=c.value?(RL[3][1]()?"#1f7a46":"#b5532f"):"";
+        a.style.borderColor=a.value?(RL[0][1]()&&RL[1][1]()&&RL[2][1]()?"#1f7a46":"#4a0007"):"";
+        c.style.borderColor=c.value?(RL[3][1]()?"#1f7a46":"#4a0007"):"";
         var all=good&&ck.checked;
         b.style.background=all?"#1f7a46":"";b.style.opacity=all?"1":".6";
       }
@@ -110,8 +110,8 @@
   function ring(pct,done){
     var NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("width","84");svg.setAttribute("height","84");svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("role","img");svg.setAttribute("aria-label","Avancement "+pct+" %");
     function c(stroke,off){var e=document.createElementNS(NS,"circle");e.setAttribute("cx","32");e.setAttribute("cy","32");e.setAttribute("r","26");e.setAttribute("fill","none");e.setAttribute("stroke",stroke);e.setAttribute("stroke-width","8");if(off!=null){e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-dasharray","163.4");e.setAttribute("stroke-dashoffset",String(163.4*(1-off/100)));e.setAttribute("transform","rotate(-90 32 32)")}return e}
-    svg.appendChild(c("#eadfcc"));svg.appendChild(c(done?"#2f6b4f":"#b5532f",done?100:pct));
-    var t=document.createElementNS(NS,"text");t.setAttribute("x","32");t.setAttribute("y","37");t.setAttribute("text-anchor","middle");t.setAttribute("font-size",done?"26":"15");t.setAttribute("font-weight","700");t.setAttribute("fill",done?"#2f6b4f":"#3b1c22");if(done)t.setAttribute("y","41");t.textContent=done?"\u2713":pct+"%";svg.appendChild(t);return svg;
+    svg.appendChild(c("#e3dbd0"));svg.appendChild(c(done?"#2f6b4f":"#4a0007",done?100:pct));
+    var t=document.createElementNS(NS,"text");t.setAttribute("x","32");t.setAttribute("y","37");t.setAttribute("text-anchor","middle");t.setAttribute("font-size",done?"26":"15");t.setAttribute("font-weight","700");t.setAttribute("fill",done?"#2f6b4f":"#1a1a1a");if(done)t.setAttribute("y","41");t.textContent=done?"\u2713":pct+"%";svg.appendChild(t);return svg;
   }
   function stClass(s){s=String(s||"").toLowerCase();return /termin|livr/.test(s)?"ok":(/annul|pause|attente/.test(s)?"warn":"")}
   function digits(v){return String(v||"").replace(/\D/g,"")}

@@ -1,4 +1,4 @@
-:root{--bg:#f4ebdc;--surface:#fcf8f0;--ink:#3b1c22;--muted:#7b6459;--line:#e0d1b8;--burgundy:#7a1f2e;--terra:#b5532f;--gain:#2f6b4f;--loss:#b3261e}
+:root{--bg:#f2ede7;--surface:#ffffff;--ink:#1a1a1a;--muted:#6b645c;--line:#e3dbd0;--burgundy:#4a0007;--terra:#c9a36a;--warn:#8a5a1c;--gain:#2f6b4f;--loss:#b3261e}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0 0 8px}
@@ -84,3 +84,37 @@ foot.v2f,.v2f{max-width:640px;margin:0 auto;padding:0 16px 30px;font-size:.85rem
 .pay[open] summary::after{transform:rotate(180deg)}
 .paygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;background:#f6ece0;border-radius:12px;padding:10px}
 .paygrid span{display:block;font-size:.7rem;color:var(--muted)}.paygrid b{font-size:.9rem;font-weight:600;color:var(--ink)}
+
+/* Identité Alma (direction B) */
+@font-face{font-family:"Archivo Alma";src:url(archivo-wdth.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Inter Alma";src:url(inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{font-family:"Inter Alma",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,header.top b,.sum b{font-family:"Archivo Alma",system-ui,sans-serif;font-weight:800;font-stretch:125%;text-transform:uppercase}
+.chatc h2{font-family:"Archivo Alma",system-ui,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+header.hero{background:linear-gradient(160deg,#5a0a12,#2a0004)}
+.hero h1{font-size:1.15rem;line-height:1.15;letter-spacing:-.005em}
+.hero small{text-transform:uppercase;letter-spacing:.1em;font-size:.68rem}
+.hero .lnk{text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
+.card2 h2{font-size:1.05rem}
+button{border-radius:999px;font-family:"Archivo Alma",system-ui,sans-serif;font-stretch:112%;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;font-weight:700;background:var(--terra);color:#2a0004}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+input,select,textarea{border-radius:12px;background:var(--bg)}
+.sum,.pcard,.chatc,.card2{border-radius:20px;box-shadow:0 6px 20px rgba(42,0,4,.08)}
+.sum div{border-right-color:var(--line)}
+.sum b{font-size:1.05rem;font-stretch:118%}
+.sum span{text-transform:uppercase;letter-spacing:.08em;font-size:.62rem}
+.sum .p b{color:var(--gain)}.sum .r b{color:var(--burgundy)}
+.pcard .top2 strong{font-family:"Archivo Alma",system-ui,sans-serif;font-weight:800;font-stretch:118%;text-transform:uppercase;font-size:.9rem;letter-spacing:.02em}
+.st{color:var(--warn);letter-spacing:.1em;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.st.ok{color:var(--gain);border-color:var(--gain)}.st.warn{color:var(--muted)}
+.split{background:var(--line)}
+.split i{background:var(--burgundy)}
+.act{border-radius:999px;border:1px solid var(--line);flex-direction:row;gap:8px;min-height:50px;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+.b.t{background:#efe9e0}
+.b.m{background:var(--burgundy);color:#f2ede7}
+.chatc h2 i{background:var(--terra);color:#2a0004}
+.badge{background:var(--terra);color:#2a0004}
+.paygrid{background:var(--bg)}
+.pay{border-top-color:var(--line)}
+.pay summary{text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
+.comp button{background:var(--terra);color:#2a0004}
