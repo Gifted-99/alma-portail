@@ -33,7 +33,7 @@ button:disabled{opacity:.6;cursor:default}
 body.v2{background:var(--bg)}
 header.hero{background:linear-gradient(160deg,#8a2434,#4a1119);color:#f4ebdc;padding:14px 18px 64px;padding-top:max(14px,env(safe-area-inset-top))}
 .hero .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.hero img{height:44px;width:auto;flex:none}
+.hero img{width:132px;height:auto;flex:none}
 .hero .n{flex:1;min-width:0}
 .hero small{display:block;font-size:.8rem;opacity:.8}
 .hero h1{font-size:1.35rem;line-height:1.15;margin:0;overflow-wrap:anywhere}
@@ -118,3 +118,8 @@ input,select,textarea{border-radius:12px;background:var(--bg)}
 .pay{border-top-color:var(--line)}
 .pay summary{text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
 .comp button{background:var(--terra);color:#2a0004}
+.hero .in{flex-wrap:wrap;row-gap:14px}
+.hero .lnk{margin-left:auto}
+.hero .n{order:3;flex:1 1 100%}
+.hero .n:has(#hi[hidden]){display:none}
+header.hero{padding-bottom:58px}
