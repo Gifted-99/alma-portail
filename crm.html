@@ -5,16 +5,14 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alma Creative Club · CRM équipe</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap" rel="stylesheet">
 <style>
 :root{
   box-sizing:border-box;
-  --bg:#f4ebdc; --surface:#fcf8f0; --ink:#3b1c22; --muted:#7b6459; --line:#e0d1b8;
-  --burgundy:#7a1f2e; --on-burgundy:#ffffff; --terra:#b5532f; --terra-ink:#ffffff; --gain:#2f6b4f; --loss:#b3261e; --num:#7a1f2e;
-  --pn-bg:#e0d1b8; --pn-fg:#3b1c22; --pq-bg:#f1d9c9; --pq-fg:#8a3a1c; --pa-bg:#7a1f2e; --pa-fg:#ffffff; --pd-bg:#dcebe2; --pd-fg:#235240; --pl-bg:#e8dede; --pl-fg:#6b5050;
-  --serif:"DM Serif Display",Georgia,"Times New Roman",serif;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --bg:#f2ede7; --surface:#ffffff; --ink:#1a1a1a; --muted:#6b645c; --line:#e3dbd0;
+  --burgundy:#4a0007; --on-burgundy:#f2ede7; --terra:#c9a36a; --terra-ink:#2a0004; --warn:#8a5a1c; --gain:#2f6b4f; --loss:#b3261e; --num:#4a0007;
+  --pn-bg:#e8e0d4; --pn-fg:#1a1a1a; --pq-bg:#efe0c6; --pq-fg:#6b4510; --pa-bg:#4a0007; --pa-fg:#f2ede7; --pd-bg:#dcebe2; --pd-fg:#235240; --pl-bg:#e8dede; --pl-fg:#6b5050;
+  --serif:"Archivo Alma",system-ui,sans-serif;
+  --sans:"Inter Alma",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -24,7 +22,7 @@ h2{font:400 1.25rem/1.2 var(--serif);margin:0 0 12px}
 label{display:block;font-size:.88rem;color:var(--muted);margin:0 0 4px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
 textarea{resize:vertical;min-height:90px}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--burgundy);outline-offset:2px}
 button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:var(--terra);color:var(--terra-ink)}
 button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500;padding:6px 12px}
 
@@ -50,7 +48,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
 .topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:46px;min-width:260px;margin:0;color:var(--muted)}
-.search:focus-within{outline:2px solid var(--terra);outline-offset:2px}
+.search:focus-within{outline:2px solid var(--burgundy);outline-offset:2px}
 .search input{border:0;background:transparent;padding:0;border-radius:0;height:100%}
 .search input:focus-visible{outline:none}
 .iconbtn{position:relative;width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:10px}
@@ -89,9 +87,9 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
 .p-lost{background:var(--pl-bg);color:var(--pl-fg)}
 .meta{color:var(--muted);font-size:.9rem;margin:0}
 .late-msg{color:var(--loss);font-weight:600;font-size:.9rem;margin:0}
-.today{color:var(--terra);font-weight:600;font-size:.9rem}
+.today{color:var(--warn);font-weight:600;font-size:.9rem}
 .amt{font-weight:600}
-.amt.warn{color:var(--terra)}
+.amt.warn{color:var(--warn)}
 .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gain)}
 .prg{display:flex;flex-direction:column;gap:4px}
@@ -119,7 +117,7 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
 .tag{font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .tag.pos{color:var(--gain);border-color:var(--gain)}
 .tag.neg{color:var(--loss);border-color:var(--loss)}
-.tag.warn{color:var(--terra);border-color:var(--terra)}
+.tag.warn{color:var(--warn);border-color:var(--warn)}
 
 .form{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .catlist{display:grid;gap:10px;margin-top:12px}
@@ -152,11 +150,40 @@ button.ghost{background:transparent;color:var(--muted);border:1px solid var(--li
 .msg small{display:block;color:var(--muted);font-size:.75rem;margin-bottom:2px}
 .sharechk{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.92rem;color:var(--muted)}
 .sharechk input{width:auto}
-#login{background:linear-gradient(135deg,#7a1f2e,#4a1119);-webkit-backdrop-filter:none;backdrop-filter:none}
+#login{background:linear-gradient(135deg,#4a0007,#1a0003);-webkit-backdrop-filter:none;backdrop-filter:none}
 .locked .app{visibility:hidden}
 .login-box{max-width:380px}
 .login-box input{margin-bottom:10px}
 .login-err{color:var(--loss);min-height:1.2em;margin:4px 0}
+
+/* Identité Alma (direction B) : bordeaux profond, blanc cassé, or, titres larges */
+@font-face{font-family:"Archivo Alma";src:url(archivo-wdth.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Inter Alma";src:url(inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+h1,h2,.brand div,.stat b,.cp-head h2{font-family:var(--serif);font-weight:800;font-stretch:125%;text-transform:uppercase;letter-spacing:-.005em}
+h1{font-size:1.7rem;line-height:1.05}
+h2{font-size:.95rem;letter-spacing:.06em;line-height:1.25}
+.brand div{font-size:.8rem;line-height:1.15;letter-spacing:.06em}
+.cp-head h2{font-size:1.5rem;overflow-wrap:anywhere}
+.stat{border-top:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.stat b{font-size:1.45rem;font-stretch:118%;margin-bottom:6px}
+.stat span{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em}
+.panel{border-radius:18px}
+button{border-radius:999px;font-family:var(--serif);font-stretch:112%;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
+button.ghost{font-size:.72rem}
+.nav button{border-radius:999px;font-family:var(--sans);font-stretch:100%;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;font-weight:500}
+.nav button[aria-current="page"]{font-weight:700}
+.nav .cnt{font-size:.75rem}
+.side-foot button,.opts summary{border-radius:999px;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase}
+.opts summary{font-family:var(--serif);font-stretch:112%;font-weight:700}
+.opts-in button{font-size:.7rem}
+.pill,.tag{text-transform:uppercase;letter-spacing:.06em;font-size:.7rem}
+.search,.iconbtn,input,select,textarea{border-radius:12px}
+.search{border-radius:999px}
+.trow.head{text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
+.dlg-box{border-radius:20px}
+.proj,.catrow{border-radius:14px}
+.bar i{background:var(--burgundy)}
+.sync{text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
 </style>
 </head>
 <body class="locked">
