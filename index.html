@@ -7,7 +7,7 @@
 <title>Votre espace · Alma Creative Club</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="v2">
 <header class="hero"><div class="in"><img src="logo-alma-blanc.png" alt="Alma Creative Club"><div class="n"><small id="hi" hidden>Bonjour,</small><h1 id="hn">Alma Creative Club</h1></div><button id="out" class="lnk" type="button" hidden>Se déconnecter</button></div></header>
@@ -37,7 +37,7 @@
     clear();$("out").hidden=true;setHead(null);
     var p=card("Connexion à votre espace");
     var u=field(p,"Identifiant","text","Votre identifiant"),pw=field(p,"Mot de passe","password");
-    var m=el("p","err",msg||"");var b=el("button",null,"Se connecter");b.style.marginTop="14px";
+    var m=el("p","err",msg||"");var b=el("button","off","Se connecter");b.style.marginTop="14px";
     p.appendChild(m);p.appendChild(b);
     p.appendChild(el("p","meta","Première visite ? Utilisez le lien d’invitation que l’équipe Alma vous a envoyé."));
     function go(){
@@ -55,7 +55,7 @@
     clear();$("out").hidden=true;setHead(null);
     sb.rpc("invite_info",{code:code}).then(function(r){
       var info=r.data&&r.data[0];
-      if(r.error||!info){var p=card("Lien non valide");p.appendChild(el("p",null,"Ce lien n’est plus valide ou a déjà été utilisé. Si vous avez déjà choisi un mot de passe, connectez-vous."));var b=el("button",null,"Aller à la connexion");b.addEventListener("click",function(){history.replaceState(null,"",location.pathname);invite=null;viewLogin()});p.appendChild(b);return}
+      if(r.error||!info){var p=card("Lien non valide");p.appendChild(el("p",null,"Ce lien n’est plus valide ou a déjà été utilisé. Si vous avez déjà choisi un mot de passe, connectez-vous."));var b=el("button","off","Aller à la connexion");b.addEventListener("click",function(){history.replaceState(null,"",location.pathname);invite=null;viewLogin()});p.appendChild(b);return}
       var p=card("Bienvenue "+info.name);
       p.appendChild(el("p",null,"Votre identifiant :"));
       var id=el("p");id.style.cssText="font-weight:700;font-size:1.15rem";id.textContent=info.username;p.appendChild(id);
@@ -69,7 +69,7 @@
       var RL=[["Au moins 8 caractères",function(){return a.value.length>=8}],["Au moins une lettre",function(){return /[A-Za-z\u00C0-\u024F]/.test(a.value)}],["Au moins un chiffre",function(){return /\d/.test(a.value)}],["Les deux mots de passe sont identiques",function(){return a.value.length>0&&a.value===c.value}]];
       var RE=RL.map(function(r){var li=el("li");li.style.cssText="color:#7b6459;transition:color .15s";rules.appendChild(li);return li});
       p.insertBefore(rules,cw);
-      var m=el("p","err");var b=el("button",null,"Créer mon espace");b.style.marginTop="14px";p.appendChild(m);p.appendChild(b);
+      var m=el("p","err");var b=el("button","off","Créer mon espace");b.style.marginTop="14px";p.appendChild(m);p.appendChild(b);
       function pwOk(){return RL.every(function(r){return r[1]()})}
       function refresh(){
         RL.forEach(function(r,i){var ok=r[1]();RE[i].textContent=(ok?"✓ ":"○ ")+r[0];RE[i].style.color=ok?"#1f7a46":"#7b6459";RE[i].style.fontWeight=ok?"600":"400"});

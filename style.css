@@ -123,3 +123,5 @@ input,select,textarea{border-radius:12px;background:var(--bg)}
 .hero .n{order:3;flex:1 1 100%}
 .hero .n:has(#hi[hidden]){display:none}
 header.hero{padding-bottom:58px}
+button.off{background:#f2ede7;color:#4a0007;border:1px solid #4a0007}
+button.off:hover{background:#e8e0d4}
