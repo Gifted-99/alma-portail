@@ -1,0 +1,65 @@
+name: Audit sécurité hebdomadaire
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"   # chaque lundi à 08:00 UTC
+  workflow_dispatch: {}    # lancement manuel possible
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      SB_URL: https://cscbsvtzovimndtbqacc.supabase.co
+      SB_KEY: sb_publishable_QSZjcZmuNFckuwb-j6N-vA_9OKeT32h   # cle publique, sans danger
+      SITE: https://app.almacreativeclub.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Controles
+        shell: bash
+        run: |
+          fail=0
+          ko() { echo "::error::$1"; fail=1; }
+          ok() { echo "OK  $1"; }
+          H=(-H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "Content-Type: application/json")
+
+          echo "== 1. Lecture sans connexion =="
+          for t in crm_clients crm_catalogue portal_clients portal_projects portal_messages team_members team_allowed_emails; do
+            body=$(curl -s -m 20 "${H[@]}" "$SB_URL/rest/v1/$t?select=*&limit=1")
+            if [ "$body" = "[]" ] || echo "$body" | grep -q '"code":"42501"\|"PGRST205"'; then ok "$t illisible sans connexion"; else ko "$t lisible sans connexion"; fi
+          done
+
+          echo "== 2. Ecriture sans connexion =="
+          for spec in 'portal_messages|{"client_id":"00000000-0000-0000-0000-000000000000","from_team":false,"body":"x"}' 'crm_clients|{"id":"audit","data":{}}' 'portal_clients|{"name":"x","username":"audit"}' 'team_members|{"user_id":"00000000-0000-0000-0000-000000000000"}'; do
+            t=${spec%%|*}; b=${spec#*|}
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST "${H[@]}" -d "$b" "$SB_URL/rest/v1/$t")
+            case "$code" in 401|403) ok "ecriture refusee sur $t ($code)";; *) ko "ecriture non refusee sur $t ($code)";; esac
+          done
+
+          echo "== 3. Fonctions sensibles =="
+          for f in is_team my_client_id is_team_writer rls_auto_enable reset_client purge_client claim_invite; do
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST "${H[@]}" -d '{}' "$SB_URL/rest/v1/rpc/$f")
+            case "$code" in 401|403|404) ok "$f ferme ($code)";; *) ko "$f accessible ($code)";; esac
+          done
+
+          echo "== 4. Inscriptions =="
+          r=$(curl -s -m 20 -w ' HTTP%{http_code}' -X POST "${H[@]}" -d "{\"email\":\"audit$(date +%s)@gmail.com\",\"password\":\"Xx1!audit-longpassword\"}" "$SB_URL/auth/v1/signup")
+          echo "$r" | grep -q 'inscription non autorisee' && ok "inscription libre refusee" || ko "inscription libre non refusee : $r"
+          r=$(curl -s -m 20 -w ' HTTP%{http_code}' -X POST "${H[@]}" -d "{\"email\":\"audit$(date +%s)@alma-client.app\",\"password\":\"Xx1!audit-longpassword\",\"data\":{\"invite\":\"x\"}}" "$SB_URL/auth/v1/signup")
+          echo "$r" | grep -q 'invitation invalide' && ok "fausse invitation refusee" || ko "fausse invitation non refusee : $r"
+
+          echo "== 5. Site en ligne =="
+          for p in "" crm.html confidentialite.html; do
+            page=$(curl -sL -m 20 "$SITE/$p")
+            echo "$page" | grep -q 'Content-Security-Policy' && ok "CSP presente sur /$p" || ko "CSP absente sur /$p"
+          done
+          curl -sI -m 20 "http://app.almacreativeclub.com/" | grep -qi '^location: https' && ok "HTTP redirige vers HTTPS" || ko "pas de redirection HTTPS"
+
+          echo "== 6. Secrets dans le depot =="
+          if grep -rIn --exclude-dir=.git --exclude='supabase-*.js' --exclude='exceljs-*.js' --exclude='audit-securite.yml' -E 'sb_secret_|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}' . ; then ko "secret possible dans le depot"; else ok "aucun secret detecte"; fi
+          if grep -n -E '^\s*(key|url)\s*:.*service_role' config.js; then ko "service_role dans config.js"; else ok "pas de service_role dans config.js"; fi
+
+          exit $fail
