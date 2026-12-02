@@ -29,7 +29,7 @@ jobs:
           echo "== 1. Lecture sans connexion =="
           for t in crm_clients crm_catalogue portal_clients portal_projects portal_messages team_members team_allowed_emails; do
             body=$(curl -s -m 20 "${H[@]}" "$SB_URL/rest/v1/$t?select=*&limit=1")
-            if [ "$body" = "[]" ] || echo "$body" | grep -q '"code":"42501"\|"PGRST205"'; then ok "$t illisible sans connexion"; else ko "$t lisible sans connexion"; fi
+            if [ "$body" = "[]" ] || grep -q '"code":"42501"\|"PGRST205"' <<<"$body"; then ok "$t illisible sans connexion"; else ko "$t lisible sans connexion"; fi
           done
 
           echo "== 2. Ecriture sans connexion =="
@@ -47,16 +47,16 @@ jobs:
 
           echo "== 4. Inscriptions =="
           r=$(curl -s -m 20 -w ' HTTP%{http_code}' -X POST "${H[@]}" -d "{\"email\":\"audit$(date +%s)@gmail.com\",\"password\":\"Xx1!audit-longpassword\"}" "$SB_URL/auth/v1/signup")
-          echo "$r" | grep -q 'inscription non autorisee' && ok "inscription libre refusee" || ko "inscription libre non refusee : $r"
+          grep -q 'inscription non autorisee' <<<"$r" && ok "inscription libre refusee" || ko "inscription libre non refusee : $r"
           r=$(curl -s -m 20 -w ' HTTP%{http_code}' -X POST "${H[@]}" -d "{\"email\":\"audit$(date +%s)@alma-client.app\",\"password\":\"Xx1!audit-longpassword\",\"data\":{\"invite\":\"x\"}}" "$SB_URL/auth/v1/signup")
-          echo "$r" | grep -q 'invitation invalide' && ok "fausse invitation refusee" || ko "fausse invitation non refusee : $r"
+          grep -q 'invitation invalide' <<<"$r" && ok "fausse invitation refusee" || ko "fausse invitation non refusee : $r"
 
           echo "== 5. Site en ligne =="
           for p in "" crm.html confidentialite.html; do
             page=$(curl -sL -m 20 "$SITE/$p")
-            echo "$page" | grep -q 'Content-Security-Policy' && ok "CSP presente sur /$p" || ko "CSP absente sur /$p"
+            grep -q 'Content-Security-Policy' <<<"$page" && ok "CSP presente sur /$p" || ko "CSP absente sur /$p"
           done
-          curl -sI -m 20 "http://app.almacreativeclub.com/" | grep -qi '^location: https' && ok "HTTP redirige vers HTTPS" || ko "pas de redirection HTTPS"
+          hdr=$(curl -sI -m 20 "http://app.almacreativeclub.com/"); grep -qi '^location: https' <<<"$hdr" && ok "HTTP redirige vers HTTPS" || ko "pas de redirection HTTPS"
 
           echo "== 6. Secrets dans le depot =="
           if grep -rIn --exclude-dir=.git --exclude='supabase-*.js' --exclude='exceljs-*.js' --exclude='audit-securite.yml' -E 'sb_secret_|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}' . ; then ko "secret possible dans le depot"; else ok "aucun secret detecte"; fi
