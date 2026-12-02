@@ -177,3 +177,103 @@ create index if not exists pm_client_idx on portal_messages (client_id, created_
 
 -- Prochaine étape affichée au client (ajouté avec le portail v2)
 alter table public.portal_projects add column if not exists next_step text not null default '';
+
+-- Prénom affiché dans le CRM pour chaque membre de l'équipe
+alter table public.team_members add column if not exists name text;
+-- ===== Durcissement 2 (audit du 02/12) =====
+-- 1. Inscriptions : seules les adresses @alma-client.app (avec invitation) ou la liste equipe sont acceptees
+create table if not exists public.team_allowed_emails (email text primary key);
+alter table public.team_allowed_emails enable row level security;
+insert into public.team_allowed_emails(email) values
+  ('medraouial@gmail.com'),('aniqselma@gmail.com'),('almaoriginalsmorocco@gmail.com')
+  on conflict do nothing;
+
+create or replace function public.guard_client_signup() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if new.email ilike '%@alma-client.app' then
+    if not exists (
+      select 1 from portal_clients pc
+       where pc.user_id is null
+         and pc.invite_code = (new.raw_user_meta_data ->> 'invite')
+         and lower(pc.username) || '@alma-client.app' = lower(new.email)
+    ) then
+      raise exception 'invitation invalide';
+    end if;
+  elsif not exists (select 1 from team_allowed_emails t where lower(t.email) = lower(new.email)) then
+    raise exception 'inscription non autorisee';
+  end if;
+  return new;
+end $$;
+
+-- 2. Compte lecture seule (sauvegarde)
+alter table public.team_members add column if not exists readonly boolean not null default false;
+update public.team_members set readonly = true
+  where user_id in (select id from auth.users where lower(email) = 'almaoriginalsmorocco@gmail.com');
+
+create or replace function public.is_team_writer() returns boolean
+  language sql security definer stable set search_path = public as
+  $$ select exists (select 1 from team_members where user_id = auth.uid() and not readonly) $$;
+revoke execute on function public.is_team_writer() from public, anon;
+grant execute on function public.is_team_writer() to authenticated;
+
+drop policy if exists pc_team on portal_clients;
+create policy pc_team_r on portal_clients for select to authenticated using (is_team());
+create policy pc_team_i on portal_clients for insert to authenticated with check (is_team_writer());
+create policy pc_team_u on portal_clients for update to authenticated using (is_team_writer()) with check (is_team_writer());
+create policy pc_team_d on portal_clients for delete to authenticated using (is_team_writer());
+
+drop policy if exists pp_team on portal_projects;
+create policy pp_team_r on portal_projects for select to authenticated using (is_team());
+create policy pp_team_i on portal_projects for insert to authenticated with check (is_team_writer());
+create policy pp_team_u on portal_projects for update to authenticated using (is_team_writer()) with check (is_team_writer());
+create policy pp_team_d on portal_projects for delete to authenticated using (is_team_writer());
+
+drop policy if exists pm_team on portal_messages;
+create policy pm_team_r on portal_messages for select to authenticated using (is_team());
+create policy pm_team_i on portal_messages for insert to authenticated with check (is_team_writer());
+create policy pm_team_u on portal_messages for update to authenticated using (is_team_writer()) with check (is_team_writer());
+create policy pm_team_d on portal_messages for delete to authenticated using (is_team_writer());
+
+drop policy if exists crm_c_team on crm_clients;
+create policy crm_c_team_r on crm_clients for select to authenticated using (is_team());
+create policy crm_c_team_i on crm_clients for insert to authenticated with check (is_team_writer());
+create policy crm_c_team_u on crm_clients for update to authenticated using (is_team_writer()) with check (is_team_writer());
+create policy crm_c_team_d on crm_clients for delete to authenticated using (is_team_writer());
+
+drop policy if exists crm_k_team on crm_catalogue;
+create policy crm_k_team_r on crm_catalogue for select to authenticated using (is_team());
+create policy crm_k_team_i on crm_catalogue for insert to authenticated with check (is_team_writer());
+create policy crm_k_team_u on crm_catalogue for update to authenticated using (is_team_writer()) with check (is_team_writer());
+create policy crm_k_team_d on crm_catalogue for delete to authenticated using (is_team_writer());
+
+create or replace function public.reset_client(pid uuid) returns text
+  language plpgsql security definer set search_path = public as $$
+declare uid uuid; code text;
+begin
+  if not is_team_writer() then raise exception 'non autorise'; end if;
+  select user_id into uid from portal_clients where id = pid;
+  code := replace(gen_random_uuid()::text, '-', '');
+  update portal_clients set user_id = null, invite_code = code where id = pid;
+  if uid is not null then delete from auth.users where id = uid; end if;
+  return code;
+end $$;
+create or replace function public.purge_client(pid uuid) returns void
+  language plpgsql security definer set search_path = public as $$
+declare uid uuid;
+begin
+  if not is_team_writer() then raise exception 'non autorise'; end if;
+  select user_id into uid from portal_clients where id = pid;
+  delete from portal_clients where id = pid;
+  if uid is not null then delete from auth.users where id = uid; end if;
+end $$;
+
+-- 4. Longueurs maximales cote serveur
+alter table public.portal_clients drop constraint if exists pc_len;
+alter table public.portal_clients add constraint pc_len check (char_length(name) <= 120 and char_length(username) <= 60) not valid;
+alter table public.portal_projects drop constraint if exists pp_len;
+alter table public.portal_projects add constraint pp_len check (char_length(name) <= 200 and char_length(next_step) <= 500) not valid;
+alter table public.crm_clients drop constraint if exists crm_size;
+alter table public.crm_clients add constraint crm_size check (pg_column_size(data) < 200000) not valid;
+alter table public.crm_catalogue drop constraint if exists crmk_size;
+alter table public.crm_catalogue add constraint crmk_size check (pg_column_size(data) < 20000) not valid;
